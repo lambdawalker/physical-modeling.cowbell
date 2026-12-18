@@ -10,39 +10,9 @@ constexpr double pi = 3.141592653589793;
 #include "Classic.hpp"
 // Spatial order for grip and tangential force along each shell face.
 constexpr int modeOrder[]={1,2,2,3,4,3,5,4,6,5,7,6,8,9,10,11};
-struct Resonator {
-    double x=0,v=0,c=0,s=0,drive=0;
-    double step(double force,double grip) {
-        v += drive*force;
-        const double next = c*x+s*v;
-        v = grip*(c*v-s*x);
-        return x=next*grip;
-    }
-};
-// The dense unresolved upper modes at impact are modeled as a short
-// band of resonant noise. Never consume the gesture generator in tick().
-struct ContactBand {
-    Resonator mode;
-    double level=0,decay=0;
-    unsigned remaining=0;
-    uint32_t seed=0;
-    void start(double rate,double amplitude,double hardness,double position){
-        const double f=std::min(.35,(6200+2900*hardness)/rate);
-        const double loss=std::exp(-14500/rate);
-        mode={0,0,loss*std::cos(2*pi*f),loss*std::sin(2*pi*f),std::sqrt(6*(1-loss*loss))};
-        seed=0x93f52a7u+uint32_t(position*65535)+uint32_t(hardness*1048576);
-        remaining=unsigned(rate*.042);
-        level=amplitude*hardness*hardness/.5184;
-        decay=std::exp(-1/(rate*.007));
-    }
-    double tick(){
-        if(!remaining)return 0;
-        --remaining;
-        seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;
-        level*=decay;
-        return level*mode.step(double(seed)/2147483648.-1.,1.);
-    }
-};
+#include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
+using pm::dsp::Resonator;
+using pm::dsp::ContactBand;
 #include "Gestures.hpp"
 struct Voice {
     Opening opening;

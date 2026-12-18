@@ -2,11 +2,7 @@
 #include "DistrhoUI.hpp"
 #include <vector>
 #ifdef FOUNDRY_PORTABLE_UI
-#include <array>
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include "standalone/mesh.inc"
+#include "Art.hpp"
 #include "standalone/font.inc"
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
@@ -15,8 +11,9 @@
 #include "Scene.hpp"
 #endif
 #include <chrono>
-#include "Storage.hpp"
-#include "Drag.hpp"
+#include "vendor/pulso/common/include/pm/ui/storage.hpp"
+#include "vendor/pulso/common/include/pm/ui/file_drag.hpp"
+using MidiDrag = pm::ui::FileDrag;
 #include <cstdio>
 
 START_NAMESPACE_DISTRHO

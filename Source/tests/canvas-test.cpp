@@ -3,8 +3,8 @@
 #include <array>
 #include <cassert>
 #include <cstring>
-#include "Storage.hpp"
-#include "mesh.inc"
+#include "vendor/pulso/common/include/pm/ui/storage.hpp"
+#include "Art.hpp"
 struct MidiDrag { void start(const char*){} };
 #include "Panel.hpp"
 #include "font.inc"

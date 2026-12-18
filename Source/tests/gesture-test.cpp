@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "voice.inc"
-#include "MidiOrder.hpp"
+#include "vendor/pulso/common/include/pm/midi/order.hpp"
 #include <cassert>
 #include <cstdio>
 #include <memory>
@@ -38,7 +38,7 @@ static double power(const Sound& a,int from,int to){
 int main(){
     // VST3 can merge separate queues out of order and deliver CCs after
     // a note at the same sample. Keep repeated CCs in their original order.
-    MidiOrder<MidiEvent> order;
+    pm::midi::EventOrder<MidiEvent> order;
     MidiEvent merged[]={hit(0,63),hit(213,64),cc(0,1,114),cc(0,26,30),cc(0,26,90)};
     const auto* sorted=order.prepare(merged,5);
     assert(sorted[0].data[1]==1&&sorted[1].data[2]==30&&sorted[2].data[2]==90);

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoPlugin.hpp"
 #include "Engine.hpp"
-#include "MidiOrder.hpp"
+#include "vendor/pulso/common/include/pm/midi/order.hpp"
 #include <cstdio>
 START_NAMESPACE_DISTRHO
 class Foundry final : public Plugin {
     Engine engine;
-    MidiOrder<MidiEvent> midi;
+    pm::midi::EventOrder<MidiEvent> midi;
 public:
     Foundry():Plugin(total,0,0){}
     const char* getLabel() const override {return "Foundry";}

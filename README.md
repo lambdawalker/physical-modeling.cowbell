@@ -84,3 +84,7 @@ Pushing the tag alone is enough. If you create the release in GitHub first, the 
 ## Credits
 
 Foundry code uses the [MIT license](LICENSE). Dependencies retain their own licenses. The embedded shaders come from bgfx's cubes example. The optional calibration data in `Source/fit1.txt` derives from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE). Model names identify acoustic references. Foundry is independent of the manufacturers. Private reference recordings, user kits, build products and installed applications stay outside Git.
+
+## Shared Pulso dependencies
+
+After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.

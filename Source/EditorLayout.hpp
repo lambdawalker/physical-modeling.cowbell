@@ -1,30 +1,18 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-// Both hosts paint and hit-test in these logical coordinates.
-struct Canvas {
-    static constexpr int width=1120,height=800;
-    int w,h;
-    double scale()const{return std::min(double(w)/width,double(h)/height);}
-    int x()const{return (w-int(std::lround(width*scale())))/2;}
-    int y()const{return (h-int(std::lround(height*scale())))/2;}
-    int localX(double px)const{return int(std::floor((px-x())/scale()));}
-    int localY(double py)const{return int(std::floor((py-y())/scale()));}
-};
+#include "vendor/pulso/common/include/pm/ui/painter.hpp"
 
+using Canvas = pm::ui::Canvas<1120, 800>;
 namespace ui {
-struct Rect {
-    int x,y,w,h;
-    constexpr bool contains(int px,int py)const{return px>=x&&px<x+w&&py>=y&&py<y+h;}
-    constexpr int cx()const{return x+w/2;}
-    constexpr int cy()const{return y+h/2;}
-    constexpr Rect inset(int d)const{return {x+d,y+d,w-2*d,h-2*d};}
-};
+using pm::ui::Rect;
+using pm::ui::Track;
+using pm::ui::Type;
+using enum pm::ui::Type;
+using pm::ui::sizes;
 
 constexpr unsigned background=0x111315,surface=0x1b1c1e,well=0x0c0e11,raised=0x282a2c,
                    edge=0x3e3a36,ink=0x132023,paper=0xededf1,sand=0xe0cdb6,
                    teal=0x46dfca,amber=0xffbf6c,muted=0x99918a;
-enum Type { regular, bold, mono, title, smallBold };
-constexpr int sizes[]={12,13,13,16,12};
 
 constexpr Rect profile{115,12,204,33},profileName= {140,12,154,33};
 constexpr Rect minusBell{323,13,31,31},plusBell{358,13,31,31};
@@ -52,15 +40,6 @@ constexpr Rect chain(int j){return {672+j%4*106,362+j/4*44,102,38};}
 constexpr Rect copyPreset{672,466,124,36},play{802,466,124,36},exportMidi{932,466,160,36};
 constexpr Rect systemRow(int j){return {672,220+j*47,420,40};}
 
-struct Track {
-    int left,right;
-    int pixel(double fraction)const{
-        return left+int(std::lround((right-left)*std::clamp(fraction,0.,1.)));
-    }
-    double fraction(int x)const{
-        return std::clamp(double(x-left)/(right-left),0.,1.);
-    }
-};
 constexpr Track articulationTrack{44,248};
 constexpr Track valueTrack{678,942},variationTrack{978,1086},wideTrack{678,1086};
 constexpr int playY[]={169,208,297,336,375,414,477};
@@ -70,33 +49,6 @@ inline int playRow(int y){
     return -1;
 }
 
-// Keep native text measurement and rasterization in the two backends. All
-// alignment, colour and hit geometry belong to the shared editor.
-struct Painter {
-    virtual void fill(Rect r,unsigned color,int radius=0)=0;
-    virtual void line(int x,int y,int x2,int y2,unsigned color,double weight=1.5)=0;
-    virtual int measure(const char* s,Type type)=0;
-    virtual void text(int x,int y,const char* s,unsigned color,Type type=regular)=0;
-    void center(Rect r,const char* s,unsigned color,Type type=smallBold){
-        text(r.cx()-measure(s,type)/2,r.cy()+(sizes[type]+1)/3,s,color,type);
-    }
-    void right(int x,int y,const char* s,unsigned color,Type type=mono){
-        text(x-measure(s,type),y,s,color,type);
-    }
-    void frame(Rect r,unsigned color,int radius=8,unsigned border=edge){
-        fill(r,border,radius);
-        fill(r.inset(1),color,radius-1);
-    }
-    void button(Rect r,const char* s,bool on=false){
-        frame(r,on?teal:raised,6,on?teal:edge);
-        center(r,s,on?ink:paper);
-    }
-    void track(Track span,int y,int x,unsigned color){
-        fill({span.left-6,y-3,span.right-span.left+12,6},well,3);
-        fill({x-7,y-7,14,14},well,7);
-        fill({x-5,y-5,10,10},color,5);
-    }
-protected:
-    ~Painter()=default;
-};
-}
+inline constexpr pm::ui::Palette palette{well,raised,edge,ink,paper,teal};
+using Painter = pm::ui::Painter<palette>;
+} // namespace ui

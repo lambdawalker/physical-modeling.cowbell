@@ -2,8 +2,8 @@
 #include <array>
 #include <cassert>
 #include <cstring>
-#include "Storage.hpp"
-#include "mesh.inc"
+#include "vendor/pulso/common/include/pm/ui/storage.hpp"
+#include "Art.hpp"
 // No native drag or display is needed to exercise the shared input mapping.
 struct MidiDrag { void start(const char*){} };
 #include "Panel.hpp"

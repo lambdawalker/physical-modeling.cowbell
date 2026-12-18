@@ -10,3 +10,9 @@
 [submodule "Source/vendor/bx"]
 	path = Source/vendor/bx
 	url = https://github.com/bkaradzic/bx.git
+[submodule "Source/vendor/pulso/common"]
+	path = Source/vendor/pulso/common
+	url = https://github.com/lambdawalker/physical-modeling.pulso.common.git
+[submodule "Source/vendor/pulso/art"]
+	path = Source/vendor/pulso/art
+	url = https://github.com/lambdawalker/physical-modeling.pulso.art.git

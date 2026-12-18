@@ -10,9 +10,10 @@
 #include <cstring>
 #include <cstdio>
 #include "voice.inc"
-#include "mesh.inc"
-#include "Storage.hpp"
-#include "Drag.hpp"
+#include "../Art.hpp"
+#include "vendor/pulso/common/include/pm/ui/storage.hpp"
+#include "vendor/pulso/common/include/pm/ui/file_drag.hpp"
+using MidiDrag = pm::ui::FileDrag;
 #include "Panel.hpp"
 static Workshop wk;
 #include "font.inc"
