@@ -9,6 +9,7 @@ make -j2 MULTI=1 vst3
 for target in linux win aarch64 x86_64; do
   standalone/build.sh "$target"
 done
+../scripts/windows-vst3.sh
 ../scripts/test.sh
 cd standalone
 python3 package.py

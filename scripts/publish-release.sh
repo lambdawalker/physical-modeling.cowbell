@@ -6,7 +6,7 @@ tag=${1:?Expected a release tag}
 repo=${GITHUB_REPOSITORY:?}
 packages=()
 for suffix in Linux-VST3.zip Linux-amd64.deb Linux-x64.tar.gz \
-              Windows-x64-Setup.exe Windows-x64.zip macOS-universal.pkg macOS-universal.zip; do
+              Windows-x64-Setup.exe Windows-x64.zip macOS-universal.dmg macOS-universal.zip; do
   file="Foundry-${tag#v}-$suffix"
   packages+=("$file")
   [[ -s $file ]] || { echo "Missing or empty package: $file" >&2; exit 1; }
@@ -18,7 +18,7 @@ if ! release=$(gh api "repos/$repo/releases/tags/$tag"); then
   jq -e '.status == "404"' <<<"$release" >/dev/null || exit 1
   gh release create "$tag" --repo "$repo" --verify-tag \
     --title "Foundry $tag" --generate-notes \
-    --notes 'Standalone installers for Windows x64, Debian/Ubuntu amd64 and universal macOS. Linux also includes stereo and multi-output VST3 plug-ins. Windows and macOS installers are unsigned. See the project documentation for installation instructions.' \
+    --notes 'Installers for Windows x64, Debian/Ubuntu amd64 and universal macOS include the standalone app and both VST3 plug-ins. Choose a folder scanned by your DAW. Windows is unsigned and macOS is ad hoc signed and unnotarized. See the project documentation for installation instructions.' \
     "${packages[@]}" SHA256SUMS
   exit 0
 fi

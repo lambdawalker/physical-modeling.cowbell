@@ -39,42 +39,8 @@ static void audio(void*,Uint8* data,int bytes){
         }
     }
 }
-constexpr unsigned accent=0xffac65,cream=0xf8eddf,gray=0xb8b4b0;
-static double density=1;
-static int pixel(double v){return int(std::lround(v*density));}
-template<class T>struct Buffer {
-    std::vector<T> data;
-    int w=0,h=0;
-    void resize(int width,int height){
-        w=width;h=height;data.resize(size_t(w)*h);
-    }
-    T* operator[](int y){return data.data()+size_t(y)*w;}
-};
-static Buffer<uint32_t> screen,under;
-static Buffer<float> depth;
-static Buffer<int8_t> picks;
-
-struct Face {
-    stbtt_fontinfo info{};
-    struct Glyph{int x,y,w,h;double advance;std::vector<unsigned char> mask;};
-    Glyph glyphs[95];
-    int size;
-    Face(const unsigned char* data,int points):size(points){stbtt_InitFont(&info,data,0);}
-    void rebuild(){
-        float scale=stbtt_ScaleForMappingEmToPixels(&info,float(size*density));
-        for(int i=0;i<95;i++){
-            Glyph& g=glyphs[i];int right,bottom,advance;
-            stbtt_GetCodepointBitmapBox(&info,i+32,scale,scale,&g.x,&g.y,&right,&bottom);
-            g.w=right-g.x;g.h=bottom-g.y;
-            stbtt_GetCodepointHMetrics(&info,i+32,&advance,nullptr);
-            g.advance=advance*scale;
-            g.mask.resize(g.w*g.h);
-            if(!g.mask.empty())stbtt_MakeCodepointBitmap(&info,g.mask.data(),g.w,g.h,g.w,scale,scale,i+32);
-        }
-    }
-};
-static Face regular(regularFont,14),heavy(heavyFont,16);
-static Mesh mesh;
+#include "SoftwareCanvas.hpp"
+static SoftwareCanvas display;
 static Pose pose;
 static bool threeD=true;
 static float strength;
@@ -86,74 +52,14 @@ void trigger(int note,int velocity){
     if(queued<128)queue[queued++]={0,3,{144,(uint8_t)note,(uint8_t)velocity}};
     SDL_UnlockAudioDevice(device);
 }
-void rect(int x,int y,int w,int h,unsigned color){
-    int x0=pixel(x),x1=pixel(x+w),y1=pixel(y+h);
-    for(int j=pixel(y);j<y1;j++)std::fill(screen[j]+x0,screen[j]+x1,color);
-}
-void text(int x,int y,const char* s,unsigned color,bool strong=false){
-    double cursor=x*density;
-    int baseline=pixel(y);
-    for(;*s;s++){
-        if(*s<32||*s>126)continue;
-        auto& g=(strong?heavy:regular).glyphs[*s-32];
-        int start=int(std::lround(cursor))+g.x;
-        for(int j=0;j<g.h;j++){
-            int py=baseline+g.y+j;
-            if(py<0||py>=screen.h)continue;
-            for(int i=0;i<g.w;i++){
-                unsigned a=g.mask[j*g.w+i];
-                if(!a||start+i<0||start+i>=screen.w)continue;
-                auto& p=screen[py][start+i];unsigned v=0;
-                for(int b=0;b<24;b+=8)v|=((((p>>b)&255)*(255-a)+((color>>b)&255)*a)/255)<<b;
-                p=v;
-            }
-        }
-        cursor+=g.advance;
-    }
-}
-// Small depth-buffered viewport. The same projected mesh drives drawing and picking.
-void scene(){
-    mesh.build(pose);
-    int width=pixel(W),height=pixel(H),ox=pixel(10),oy=pixel(54);
-    depth.resize(width,height);picks.resize(width,height);
-    for(auto& v:mesh.triangles){v.x*=float(density);v.y*=float(density);}
-    for(int y=0;y<height;y++){std::fill_n(depth[y],width,1.f);std::fill_n(picks[y],width,-1);}
-    for(unsigned i=0;i<mesh.triangles.size();i+=3){
-        auto a=mesh.triangles[i],b=mesh.triangles[i+1],c=mesh.triangles[i+2];
-        float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-        if(fabsf(det)<.001f)continue;
-        int x0=std::max(0,int(width/2+std::min({a.x,b.x,c.x})));
-        int x1=std::min(width-1,int(width/2+std::max({a.x,b.x,c.x})));
-        int y0=std::max(0,int(height/2-std::max({a.y,b.y,c.y})));
-        int y1=std::min(height-1,int(height/2-std::min({a.y,b.y,c.y})));
-        for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
-            float dx=x-width/2-a.x,dy=height/2-y-a.y;
-            float u=(dx*(c.y-a.y)-dy*(c.x-a.x))/det;
-            float v=((b.x-a.x)*dy-(b.y-a.y)*dx)/det;
-            if(u<0||v<0||u+v>1)continue;
-            float z=a.z+u*(b.z-a.z)+v*(c.z-a.z);
-            if(z>=depth[y][x])continue;
-            depth[y][x]=z;picks[y][x]=mesh.articulation(i);
-            unsigned rgb=0;
-            for(int k=0;k<24;k+=8)rgb=(rgb<<8)|unsigned(((a.color>>k)&255)*(1-u-v)+((b.color>>k)&255)*u+((c.color>>k)&255)*v);
-            screen[y+oy][x+ox]=rgb;
-        }
-    }
-}
 void draw(){
     auto surface=SDL_GetWindowSurface(window);
     if(!surface||surface->w<2||surface->h<2)return;
     Canvas canvas{surface->w,surface->h};
-    if(screen.data.empty()||density!=canvas.scale()){
-        density=canvas.scale();
-        screen.resize(pixel(960),pixel(580));
-        regular.rebuild();heavy.rebuild();
-    }
     wk.shape(pose,wk.bell);
     unsigned t=SDL_GetTicks()-hitTime;
     if((!threeD||active==4)&&t>=140)active=-1;
 
-    rect(0,0,960,580,0x161719);rect(0,54,530,354,0x242529);rect(530,54,430,354,0x1c1d20);
     if(threeD){
         if(active>=0){
             SDL_LockAudioDevice(device);
@@ -171,39 +77,9 @@ void draw(){
             pose.angle=wk.values()[9]*.017453293f;pose.grip=wk.values()[8]*.01f;
             pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
         }
-        wk.scene(pose);scene();
     }
-    else for(int i=0;i<2;i++){
-        int x=22+i*250;
-        bool lit=active==2*i||active==(i?1:3);
-        rect(x,104,236,238,lit?accent:0x343639);
-        rect(x,104,236,3,accent);
-        text(x+22,213,i?"BODY":"MOUTH",lit?0x161719:cream,true);
-        text(x+22,245,i?"High tap":"Low accent",lit?0x161719:gray);
-    }
-    text(22,33,"FOUNDRY",cream,true);
-    int profile=int(wk.values()[6]);
-    rect(153,10,243,34,0x303135);
-    text(162,33,"<",accent,true);
-    text(189,32,bells[profile].name,cream);
-    text(373,33,">",accent,true);
-
-    if(threeD)text(427,80,"Reset view",cream);
-    text(20,397,threeD?"Drag to rotate    /    Scroll to zoom    /    Right-click to mute":"Click to play    /    Right-click to mute",gray);
-    wk.draw(rect,text,pose,active>=0&&active!=4,threeD);
-    float alpha=wk.opacity();
-    if(alpha>0){
-        int x=pixel(145),y=pixel(Workshop::captionY);
-        under.resize(pixel(385)-x,pixel(Workshop::captionY+32)-y);
-        for(int i=0;i<under.h;i++)std::copy_n(screen[y+i]+x,under.w,under[i]);
-        wk.caption(rect,text);
-        for(int i=0;i<under.h;i++)for(int j=0;j<under.w;j++){
-            auto& px=screen[y+i][x+j];unsigned mixed=0;
-            for(int shift=0;shift<24;shift+=8)
-                mixed|=unsigned(((px>>shift)&255)*alpha+((under[i][j]>>shift)&255)*(1-alpha)+.5f)<<shift;
-            px=mixed;
-        }
-    }
+    display.paint(canvas,wk,pose,active,threeD);
+    auto& screen=display.screen;
     SDL_Rect dst{canvas.x(),canvas.y(),screen.w,screen.h};
     if(screen.w!=surface->w||screen.h!=surface->h)SDL_FillRect(surface,nullptr,0);
     auto src=SDL_CreateRGBSurfaceWithFormatFrom(screen.data.data(),screen.w,screen.h,32,screen.w*4,SDL_PIXELFORMAT_RGB888);
@@ -294,16 +170,16 @@ int main(int argc,char** argv){
                 else if(wk.at(x,y)>=0){slider=wk.at(x,y);change(x);}
                 else if(x>=423&&x<525&&y>=55&&y<88){pose.yaw=.48f;pose.pitch=-.47f;pose.zoom=1;dirty=true;}
                 else if(x<530){
-                    int u=pixel(x-10),v=pixel(y-54);
-                    if(u>=0&&v>=0&&u<picks.w&&v<picks.h&&picks[v][u]>=100){
-                        wk.bell=wk.micDrag=picks[v][u]-100;wk.page=9;x0=x;y0=y;active=-1;dirty=true;break;
+                    int u=display.pixel(x-10),v=display.pixel(y-54);
+                    if(u>=0&&v>=0&&u<display.picks.w&&v<display.picks.h&&display.picks[v][u]>=100){
+                        wk.bell=wk.micDrag=display.picks[v][u]-100;wk.page=9;x0=x;y0=y;active=-1;dirty=true;break;
                     }
                     drag=true;moved=false;x0=x;y0=y;}
                 break;}
             case SDL_MOUSEBUTTONUP:{
-                int x=pixel(e.button.x-10),y=pixel(e.button.y-54);
-                if(drag&&!moved&&x>=0&&x<picks.w&&y>=0&&y<picks.h&&picks[y][x]>=0&&picks[y][x]<phraseBase){
-                    int p=picks[y][x];if(wk.rack){wk.bell=p/5;wk.clampSelection();p%=5;active=-1;}trigger(noteForAction(wk.a,5*wk.bell+(e.button.button==3?(p?1:3):p)),112);dirty=true;
+                int x=display.pixel(e.button.x-10),y=display.pixel(e.button.y-54);
+                if(drag&&!moved&&x>=0&&x<display.picks.w&&y>=0&&y<display.picks.h&&display.picks[y][x]>=0&&display.picks[y][x]<phraseBase){
+                    int p=display.picks[y][x];if(wk.rack){wk.bell=p/5;wk.clampSelection();p%=5;active=-1;}trigger(noteForAction(wk.a,5*wk.bell+(e.button.button==3?(p?1:3):p)),112);dirty=true;
                 }
                 drag=false;slider=-1;wk.micDrag=-1;break;}
             case SDL_MOUSEMOTION:

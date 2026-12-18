@@ -1,0 +1,7 @@
+Template: foundry-cowbell/vst3-dir
+Type: string
+Default: /usr/lib/vst3
+Description: Where should Foundry install its VST3 plug-ins?
+ Enter the absolute folder your DAW scans for VST3 instruments. The installer
+ will place links to Foundry and Foundry Multi there. Use /usr/lib/vst3 for
+ the standard system location. The standalone app is installed separately.

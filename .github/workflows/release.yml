@@ -38,7 +38,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-venv g++-14 pkg-config libcairo2-dev libx11-xcb-dev libxext-dev \
-            libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev libasound2-dev fonts-dejavu-core nsis
+            libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev libasound2-dev fonts-dejavu-core nsis g++-mingw-w64-x86-64-posix
           python3 -m venv "$RUNNER_TEMP/build-tools"
           "$RUNNER_TEMP/build-tools/bin/pip" install uv==0.13.6
           echo "$RUNNER_TEMP/build-tools/bin" >> "$GITHUB_PATH"
@@ -52,7 +52,8 @@ jobs:
       - name: Build and smoke-test installers
         run: |
           packaging/linux-windows.sh
-          sudo apt-get install -y ./dist/*.deb
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb
+          python3 scripts/check-vst3.py /usr/lib/vst3
           SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy foundry --test
           for plugin in Foundry FoundryMulti; do
             so="/usr/lib/vst3/$plugin.vst3/Contents/x86_64-linux/$plugin.so"
@@ -60,6 +61,22 @@ jobs:
             ldd "$so" | tee "$RUNNER_TEMP/deps.txt"
             ! grep -q 'not found' "$RUNNER_TEMP/deps.txt" || exit 1
           done
+          folder="$RUNNER_TEMP/DAW plug-ins"
+          echo "foundry-cowbell foundry-cowbell/vst3-dir string $folder" | sudo debconf-set-selections
+          sudo dpkg-reconfigure -f noninteractive foundry-cowbell
+          test ! -L /usr/lib/vst3/Foundry.vst3
+          python3 scripts/check-vst3.py "$folder"
+          sudo touch "$folder/other.vst3"
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y foundry-cowbell
+          test ! -L "$folder/Foundry.vst3" && test ! -L "$folder/FoundryMulti.vst3"
+          test -f "$folder/other.vst3"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: editor-assets
+          path: |
+            Source/standalone/font.inc
+            Source/standalone/mesh.inc
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: foundry-packages
@@ -70,6 +87,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: foundry-packages
@@ -79,22 +99,33 @@ jobs:
         run: |
           $setup = Get-Item dist/*-Setup.exe
           $app = "$env:LOCALAPPDATA\Programs\Foundry"
-          $p = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -PassThru -Wait
+          $folder = "$env:RUNNER_TEMP\DAW plug-ins"
+          New-Item -Type Directory -Path $folder
+          New-Item -Type File -Path "$folder\other.vst3"
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/S /VST3DIR=`"$folder`"" -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw 'Installation failed' }
+          python scripts/check-vst3.py "$folder"
+          if ($LASTEXITCODE -ne 0) { throw 'VST3 failed to load' }
           $env:SDL_AUDIODRIVER = 'dummy'
           $env:SDL_VIDEODRIVER = 'dummy'
           $p = Start-Process -FilePath "$app\Foundry.exe" -ArgumentList '--test' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Audio test failed $($p.ExitCode)" }
           Start-Process -FilePath "$app\Uninstall.exe" -ArgumentList '/S' -Wait
+          if ((Test-Path "$folder\Foundry*.vst3") -or !(Test-Path "$folder\other.vst3")) { throw 'VST3 uninstall failed' }
           if (Test-Path "$app\Foundry.exe") { throw 'Uninstall failed' }
   macos:
     needs: build
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          submodules: recursive
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: editor-assets
+          path: Source/standalone
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: foundry-packages
@@ -102,12 +133,17 @@ jobs:
       - name: Package and install the universal application
         run: |
           packaging/macos.sh
-          sudo installer -pkg dist/*.pkg -target /
-          SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy /Applications/Foundry.app/Contents/MacOS/Foundry --test
+          mount="$RUNNER_TEMP/foundry"
+          folder="$RUNNER_TEMP/DAW plug-ins"
+          hdiutil attach -quiet -nobrowse -mountpoint "$mount" dist/*.dmg
+          "$mount/Install Foundry.app/Contents/MacOS/Setup" --vst3-dir "$folder"
+          hdiutil detach "$mount"
+          python3 scripts/check-vst3.py "$folder"
+          SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy "$HOME/Applications/Foundry.app/Contents/MacOS/Foundry" --test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: foundry-macos-installer
-          path: dist/*.pkg
+          path: dist/*.dmg
           if-no-files-found: error
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

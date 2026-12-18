@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+. /usr/share/debconf/confmodule
+db_input high foundry-cowbell/vst3-dir || true
+db_go || true

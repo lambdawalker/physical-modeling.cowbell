@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#ifdef FOUNDRY_PORTABLE_UI
+#include <array>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include "standalone/mesh.inc"
+#include "standalone/font.inc"
+#define STB_TRUETYPE_IMPLEMENTATION
+#define STBTT_STATIC
+#include "vendor/bgfx/3rdparty/stb/stb_truetype.h"
+#else
 #include "Scene.hpp"
+#endif
 #include <chrono>
 #include "Storage.hpp"
 #include "Drag.hpp"
@@ -12,6 +24,9 @@ namespace {
 #include "Panel.hpp"
 using namespace foundry;
 using Clock=std::chrono::steady_clock;
+#ifdef FOUNDRY_PORTABLE_UI
+#include "SoftwareCanvas.hpp"
+#else
 Renderer renderer;
 constexpr unsigned cream=0xf7ebd9, amber=0xffab62, muted=0xaaa69e;
 void color(cairo_t* c,unsigned rgb){
@@ -25,13 +40,18 @@ void text(cairo_t* c,int x,int y,const char* s,int size,unsigned rgb,bool bold=f
                            bold?CAIRO_FONT_WEIGHT_BOLD:CAIRO_FONT_WEIGHT_NORMAL);
     cairo_set_font_size(c,size);color(c,rgb);cairo_move_to(c,x,y);cairo_show_text(c,s);
 }
+#endif
 class Editor final : public UI {
     Canvas view() const {return {int(getWidth()),int(getHeight())};}
     Workshop wk;
     float* values=wk.values();
     Pose pose;
+#ifdef FOUNDRY_PORTABLE_UI
+    SoftwareCanvas display;
+#else
     std::vector<uint32_t> pixels;
     Renderer::Surface viewport;
+#endif
     Clock::time_point start{},lastFrame{};
     int profile=0,active=-1,slider=-1,downX=0,downY=0;
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
@@ -192,7 +212,9 @@ class Editor final : public UI {
         }
         if(modelButton.contains(x,y)){
             threeD=!threeD;
+#ifndef FOUNDRY_PORTABLE_UI
             if(threeD)renderer.open();else renderer.close(&viewport);
+#endif
             dragging=false;active=-1;pose.hit=pose.vibration=pose.wavePower=pose.flash=0;
             preview();dirty=true;repaint();return true;
         }
@@ -238,6 +260,24 @@ class Editor final : public UI {
         pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
         dirty=true;return true;
     }
+#ifdef FOUNDRY_PORTABLE_UI
+    void onDisplay() override {
+        auto canvas=view();
+        if(canvas.w<2||canvas.h<2)return;
+        display.paint(canvas,wk,pose,active,threeD);
+        auto& screen=display.screen;
+        glClearColor(.086f,.09f,.098f,1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_BLEND);
+        glMatrixMode(GL_PROJECTION);glLoadIdentity();
+        glMatrixMode(GL_MODELVIEW);glLoadIdentity();
+        glRasterPos2f(-1.f+2.f*canvas.x()/canvas.w,1.f-2.f*canvas.y()/canvas.h);
+        glPixelZoom(1,-1);
+        glDrawPixels(screen.w,screen.h,0x80E1 /* BGRA */,GL_UNSIGNED_BYTE,screen.data.data());
+        glPixelZoom(1,1);
+        dirty=false;lastFrame=Clock::now();
+    }
+#else
     void onCairoDisplay(const CairoGraphicsContext& context) override {
         auto c=context.handle;
         auto canvas=view();
@@ -301,13 +341,18 @@ class Editor final : public UI {
         lastFrame=Clock::now();
         cairo_restore(c);
     }
+#endif
 public:
     Editor():UI(960,580){
         setGeometryConstraints(768,464,true,false,false);
         preview();
+#ifndef FOUNDRY_PORTABLE_UI
         renderer.open();
+#endif
     }
+#ifndef FOUNDRY_PORTABLE_UI
     ~Editor() override {if(threeD)renderer.close(&viewport);}
+#endif
 };
 }
 UI* createUI(){return new Editor;}

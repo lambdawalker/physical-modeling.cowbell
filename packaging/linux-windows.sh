@@ -13,7 +13,9 @@ makensis -V2 "-DVERSION=$v" "-DSDL_DLL=$(realpath "$deps/win/SDL2.dll")" packagi
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
-mkdir -p "$root"/{DEBIAN,usr/lib/vst3,usr/share/doc/foundry}
+mkdir -p "$root"/{DEBIAN,usr/lib/foundry-cowbell/vst3,usr/share/doc/foundry}
+install -m755 packaging/debian/{config,postinst,postrm} "$root/DEBIAN/"
+install -m644 packaging/debian/templates "$root/DEBIAN/"
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: foundry-cowbell
 Version: $v
@@ -21,7 +23,7 @@ Section: sound
 Priority: optional
 Architecture: amd64
 Maintainer: Foundry contributors <100535891+lambdawalker@users.noreply.github.com>
-Depends: libc6, libstdc++6, libgcc-s1, libasound2t64 | libasound2, libx11-6, libx11-xcb1, libxcb1, libxext6, libxrandr2, libcairo2
+Depends: debconf, libc6, libstdc++6, libgcc-s1, libasound2t64 | libasound2, libx11-6, libx11-xcb1, libxcb1, libxext6, libxrandr2, libcairo2
 Description: Foundry physical modeling cowbell instrument
  Standalone application and stereo and multi-output VST3 plug-ins.
 CONTROL
@@ -30,7 +32,7 @@ install -Dm755 Source/standalone/out/Foundry "$root/usr/lib/foundry-cowbell/Foun
 install -Dm644 "$deps/linux/libSDL2-2.0.so" "$root/usr/lib/foundry-cowbell/libSDL2-2.0.so.0"
 ln -s ../lib/foundry-cowbell/Foundry "$root/usr/bin/foundry"
 install -Dm644 packaging/foundry.desktop "$root/usr/share/applications/foundry.desktop"
-cp -r bin/{Foundry,FoundryMulti}.vst3 "$root/usr/lib/vst3/"
+cp -r bin/{Foundry,FoundryMulti}.vst3 "$root/usr/lib/foundry-cowbell/vst3/"
 cp Source/{fit1.txt,calibrate.py,standalone/PLAY.txt} "$root/usr/share/doc/foundry/"
 notices="$root/usr/share/doc/foundry/copyright"
 cat Source/standalone/out/Foundry.app/Contents/Resources/Notices.txt > "$notices"
