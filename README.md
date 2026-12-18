@@ -19,18 +19,20 @@ Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **Fou
 Get an installer from Releases. For a newer untagged build, sign in to GitHub and download `foundry-packages` or `foundry-macos-installer` from the successful build run. Extract the artifact ZIP before opening the installer.
 
 - **Windows** — Click Browse to choose a writable directory. Silent setup accepts `/S /VST3DIR="D:\Audio\VST3"`. Remove Foundry through Installed apps.
-- **Linux** — Run `sudo apt install ./Foundry-3.2.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
+- **Linux** — Run `sudo apt install ./Foundry-3.2.1-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
 - **macOS** — Open the disk image and run **Install Foundry**. Click **Choose Folder** to change the destination. The standalone app goes in `~/Applications`. To uninstall, remove Foundry.app and the two Foundry VST3 bundles.
 
 Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. The portable standalone archives need no plug-ins.
 
 ## First notes
 
-Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
+Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The picker and arrows follow alphabetical order, with ES-8 before ES-10. Saved kits keep their original profile numbers. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
 
-### Listen to the new bells
+### Compare the sounds
 
-[Hear all 20 new profiles](Demos/Reference-bells.wav) in menu order. Each pair starts with an open mouth strike and ends with an open body tap. Try **LP ES-13 Claro** for a short, bright handheld sound, **Herch 9″** for a deep ring, or **La Rosa 4″** for a high accent. See [measurements and demo timings](docs/reference-bells.md) for the fitting method and its limits.
+[Hear the original 15 bells before and after the update](https://lambdawalker.github.io/physical-modeling.cowbell/Classic-before-after.wav). Each four-second group plays mouth and body in 3.2.0, then the same two notes in 3.2.1. [Find your bell’s start time](docs/reference-bells.md#original-bells).
+
+[Hear all 20 reference profiles](Demos/Reference-bells.wav). Each pair starts with an open mouth strike and ends with an open body tap. Try **LP ES-13 Claro** for a short, bright handheld sound, **Herch 9″** for a deep ring, or **La Rosa 4″** for a high accent. See [measurements and demo timings](docs/reference-bells.md) for the fitting method and its limits.
 
 ## Build from source
 

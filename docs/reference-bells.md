@@ -17,6 +17,22 @@ In Foundry, select Bell 1 and click the name above the render. Choose a profile 
 | 0:16 | Herch 7″ | 0:36 | LP ES-11 Claro |
 | 0:18 | Herch 9″ | 0:38 | LP ES-17 Big Band |
 
+## Original bells
+
+[Play the before-and-after demo](https://lambdawalker.github.io/physical-modeling.cowbell/Classic-before-after.wav). Each bell gets four seconds. Listen to the open mouth and body in 3.2.0, then the same notes in 3.2.1. The demo matches the RMS level of the first 100 ms of each mouth strike and applies that same gain to the corresponding body tap. This preserves the change in balance between the two notes.
+
+| Time | Bell | Time | Bell | Time | Bell |
+| --- | --- | --- | --- | --- | --- |
+| 0:00 | Blue Hour | 0:20 | LP204A Black Beauty | 0:40 | North Star |
+| 0:04 | Cobre | 0:24 | LP205 Timbale | 0:44 | Original |
+| 0:08 | Glacier | 0:28 | LP206A Bongo | 0:48 | Porcelain |
+| 0:12 | Ironwood | 0:32 | LP228 Black Beauty Sr | 0:52 | Silverline |
+| 0:16 | LP ES-15 Salsa Barrio | 0:36 | LP229 Mambo | 0:56 | Sunset |
+
+The original shells now give mouth and body strikes different weights across the same 16 resonances. The short contact sound changes with stick hardness. Nearby modes beat against one another, and higher modes can ring after the initial impact. The ES-15 uses its own handheld recording to guide the attack and decay. The other 14 are designs informed by related bells, including the glass, ceramic and maple interpretations. They retain their original tuning.
+
+Across those 15 profiles, the median open body tap moved from 12.6 dB below the mouth to 4.6 dB below it. This compares RMS levels over the first 100 ms at velocity 110 with variation off. You may want to lower the velocity of body taps in an older sequence. The alphabetical picker preserves stored profile IDs and automation values.
+
 ## What the recordings contributed
 
 Each new shell has 16 resonances. Spectra from different stages of the strike helped identify recurring peaks and estimate how quickly each one fades. The mouth and body excite those resonances in different proportions. For example, the handheld ES-13 has strong open components near 1,082 and 1,689 Hz. The body brings out 1,825 and 1,904 Hz. The tuning control displays a reference mode, which can be quieter than the strongest audible peak.
@@ -27,7 +43,9 @@ The estimates include the effects of the player, room, microphone and compressio
 
 ## Comparing the sound
 
-Across 40 additional strikes from the same 14 demo tracks, average spectral similarity rose from **0.532** to **0.856**. Median absolute error in the strongest peak fell from **49.5 Hz** to **1 Hz**. Each baseline takes the best score among the original 15 profiles for that strike and metric. Each new score uses the named profile. Both play the same articulation. The spectral comparison uses the first 158 ms and doesn't evaluate the entire tail, the feel of playing, or listener preference. The numbers describe these recordings only.
+In version 3.2.0, across 40 additional strikes from the same 14 demo tracks, average spectral similarity rose from **0.532** to **0.856**. Median absolute error in the strongest peak fell from **49.5 Hz** to **1 Hz**. Each baseline takes the best score among the original 15 profiles for that strike and metric. Each new score uses the named profile. Both play the same articulation. The spectral comparison uses the first 158 ms and doesn't evaluate the entire tail, the feel of playing, or listener preference. The numbers describe these recordings only.
+
+Rerunning the same comparison in 3.2.1 gives **0.585** for the best match among the revised original 15, up from **0.532**. Median peak error for that group is **44.5 Hz**. The 20 named reference profiles still score **0.856** with a median peak error of **1 Hz**. The demo tracks contain different instruments, so the best-match scores describe coverage of those sounds across the library. They cannot establish the accuracy of an individual glass or wood design.
 
 The check uses cosine similarity across four Hann-windowed magnitude spectra at 0–20, 18–65, 60–110 and 110–158 ms. Bins are 10 Hz wide below 9 kHz, smoothed with an 18 Hz Gaussian standard deviation. A separate peak search uses the first 5,200 samples at 48 kHz from 270 Hz up to 9 kHz. It has a 1 Hz FFT grid. Echoes and nearly equal peaks can change which mode wins.
 
