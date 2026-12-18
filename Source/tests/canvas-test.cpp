@@ -40,6 +40,29 @@ int main(){
             assert(std::find(hit.begin(),hit.end(),100+b)!=hit.end());
         }
     }
+    // Focus either face and round-trip a scaled screen pixel through the
+    // same picker used by SDL, Cairo and the portable plug-in editor.
+    for(auto button:{ui::frontView,ui::sideView}){
+        auto f=button.x==ui::frontView.x?Contact::front:Contact::side;
+        assert(w.stageControl(p,button.cx(),button.cy())&&!w.rack);
+        assert(w.stageControl(p,ui::velocityTrack.left,105)&&w.tapVelocity==1);
+        w.setVelocity(ui::velocityTrack.right);w.velocityDrag=false;
+        for(Canvas size:{Canvas{840,600},Canvas{1491,923}}){
+            display.paint(size,w,p,-1,true);
+            Mesh mesh;mesh.prepare(p,true);
+            auto v=Wall(0,p,f).at(mesh.triangles,.5f,.5f);
+            int x=size.localX(size.x()+display.pixel(ui::stage.cx()+v.x));
+            int y=size.localY(size.y()+display.pixel(ui::stage.cy()-v.y));
+            assert(w.aim(p,x,y,true)&&w.pointer.point.face==f);
+            auto hit=w.tap(w.pointer,true);
+            assert(hit.action==1&&hit.velocity==127&&std::abs(hit.point.y-64)<4);
+            w.contacts[0]=hit.point;
+            display.paint(size,w,p,1,true);
+            assert(display.mesh.marks==1&&p.target==hit.point);
+            assert(!w.pick(p,5,5).point.face);
+        }
+    }
+    w.rack=true;w.pointer={};p.resetView();
     w.a[slotsId]=maxSlots;w.bell=maxSlots-1;w.clampSelection();
     for(w.page=0;w.page<17;w.page++)display.paint({1120,800},w,p,-1,false);
     w.page=0;

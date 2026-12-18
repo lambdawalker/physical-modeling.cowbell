@@ -47,11 +47,11 @@ On Bell 1, move the **Articulation** slider beside the piano to **Hand Bloom**. 
 Clone with submodules to get DPF, Pugl, bgfx, bx and bimg at their pinned revisions.
 
 ```sh
-git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling.cowbell.git
-cd physical-modeling.cowbell
+git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling.pulso.cowbell.git
+cd physical-modeling.pulso.cowbell
 ```
 
-On Ubuntu 24.04 x86-64, install the packages listed in [the build job](.github/workflows/release.yml) and put `uv` on PATH. To build only the Linux VST3 instruments use `make -C Source -j2 vst3` and `make -C Source -j2 MULTI=1 vst3`. Both bundles land in `bin/`.
+For local testing, use the [native Linux scripts](#native-linux-development). For the full release build on Ubuntu 24.04 x86-64, install the packages listed in the pinned [build job](Source/vendor/pulso/common/.github/workflows/build-vst.yml) and put `uv` on PATH.
 
 For all platforms, start with an empty dependency directory. The Linux build uses Zig for the standalone cross-builds and MinGW-w64 for the Windows VST3s.
 
@@ -64,6 +64,37 @@ packaging/linux-windows.sh
 ```
 
 The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
+
+## Native Linux development
+
+Run these commands from a checkout. The scripts initialize the pinned submodules and keep build products inside the repository. On Ubuntu 24.04 or Debian, the setup command is the only step that installs system packages.
+
+```sh
+./scripts/linux/setup.sh --install  # once, if dependencies are missing
+./scripts/linux/run.sh              # build if needed, then open Foundry
+./scripts/linux/test.sh --smoke     # DSP, UI, and a dummy-device launch
+./scripts/linux/build.sh vst3       # stereo and Multi, then load-check both
+```
+
+See [Linux build options](scripts/linux/README.md) for dependencies, paths and the headless tests.
+
+## Playing by position
+
+Choose **Front** or **Side** in the 3D view to face the selected bell. Hover for a crosshair and live coordinates. Set **VEL**, click for an open strike or right-click for a muted one. The amber circle marks the last XY hit. Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. Only the broad front and adjacent left wall accept XY hits. The loop, interior, rear wall and stand stay outside the playing area.
+
+| Input | Meaning |
+| --- | --- |
+| CC102 | X from 0 to 127, left to right in the chosen face view |
+| CC103 | Y from 0 at the mouth to 127 just below the clamp |
+| CC104 | 0–63 selects the front, 64–127 selects the side |
+| Note On | Use the existing note map to choose the bell and stroke. Velocity 1–127 sets strength. |
+| CC20 or CC121 | Return this channel to the classic position model. CC20 also sets its original position control. |
+
+Any of the three XY controllers enables positional playing. Missing coordinates start at 64 and the default face is front. The next note on the **same MIDI channel** captures the current point. Each of the 16 channels keeps its own position until you change it or reset it. MIDI Learn takes precedence. Mouse strikes do not change MIDI aim.
+
+For an A/B test, hold note number 60 and velocity 105 constant across separate hits. Send CC102 = 64, CC103 = 8 and CC104 = 0 before the first. Change only CC103 to 95 before the second, then only CC104 to 127 before the third. This compares front near the mouth, front near the crown and side near the crown. Set variation controls to zero for a repeatable comparison.
+
+XY sets the exact point for each impact, including rebounds. The model blends the profile's mouth and body responses and evaluates signed bending shapes across the selected wall. Each location feeds the same 16 ringing modes. The spatial shapes are an approximation. The existing profile data does not include measured responses at every point. [Playing guide](Source/standalone/PLAY.txt)
 
 ## Repository
 

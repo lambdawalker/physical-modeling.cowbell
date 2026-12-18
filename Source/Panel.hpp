@@ -6,6 +6,40 @@ struct Workshop {
     bool modeHover=false,rack=true,picking=false;
     static constexpr int pickerRows=(bellCount+2)/3, pickerWidth=356, pickerHeight=464/pickerRows;
     foundry::Pose group[maxSlots];
+    foundry::Contact contacts[maxSlots]{};
+    foundry::Mesh picker;
+    foundry::Pick pointer;
+    int crossX=0,crossY=0,tapVelocity=112;
+    bool pickerReady=false,velocityDrag=false;
+    foundry::Pick pick(const foundry::Pose& camera,int x,int y){
+        if(picking||!ui::stage.contains(x,y))return {};
+        if(!pickerReady){picker.prepare(camera,true);pickerReady=true;}
+        return picker.pick(x-ui::stage.cx(),ui::stage.cy()-y);
+    }
+    bool aim(const foundry::Pose& camera,int x,int y,bool enabled){
+        auto previous=pointer;
+        pointer=enabled?pick(camera,x,y):foundry::Pick{};
+        crossX=x;crossY=y;
+        return pointer.point.face||previous.point.face;
+    }
+    void setVelocity(int x){tapVelocity=1+int(std::lround(126*ui::velocityTrack.fraction(x)));}
+    bool stageControl(foundry::Pose& camera,int x,int y){
+        if(picking)return false;
+        pointer={};
+        if(ui::velocityArea.contains(x,y)){velocityDrag=true;setVelocity(x);return true;}
+        if(ui::focus.contains(x,y)&&!rack)camera.resetView();
+        bool side=ui::sideView.contains(x,y);
+        if(!side&&!ui::frontView.contains(x,y))return false;
+        rack=false;
+        camera.yaw=side?1.57079633f:0.f;camera.pitch=-.12f;camera.zoom=1.17f;
+        return true;
+    }
+    foundry::SurfaceStrike tap(foundry::Pick hit,bool muted){
+        if(rack){bell=hit.item/5;clampSelection();}
+        int art=hit.item%5;
+        if(muted)art=art==0?3:1;
+        return {5*bell+art,tapVelocity,hit.point};
+    }
     using Time=std::chrono::steady_clock;
     Time::time_point hits[maxSlots]{};
     static constexpr const char* letters="QWERTYUIOPASDFGHJKLZXCVBNM";
@@ -172,7 +206,7 @@ struct Workshop {
         }
     }
     void strike(int b,unsigned code){
-        if(recording&&code)take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),5*b+int((code>>7)&7),int(code&127)});
+        if(recording&&code)take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),5*b+int((code>>7)&7),int(code&127),contacts[b]});
         hits[b]=Time::now();announce(5*b+((code>>7)&7));
     }
     bool moving()const{
@@ -182,6 +216,7 @@ struct Workshop {
         return false;
     }
     void scene(foundry::Pose& camera){
+        pickerReady=false;
         shape(camera,bell);
         camera.count=slots(a);camera.group=rack?group:nullptr;camera.selected=bell;
         if(!rack)return;
@@ -276,6 +311,7 @@ struct Workshop {
         auto r=ruler(i);return clean(i,(r.low+ui::wideTrack.fraction(x)*(r.high-r.low))/r.unit);
     }
     void shape(foundry::Pose& p,int b){
+        p.target=contacts[b];
         auto v=a+baseFor(b);auto size=shellSize(v);p.mode=view;p.layout=int(a[layoutId]);p.standType=int(a[standId]);p.exploded=exploded;
         auto e=a+part(b);p.mount=mountFor(int(v[6]),e);p.dent=e[dentId]*.01f;p.asym=e[asymId]*.01f;p.mic=int(e[micId]);
         // One model unit represents 95 mm. Ring 11 is the outer lip.
@@ -603,7 +639,21 @@ struct Workshop {
             }
             if(view!=3)g.fill({x-2,y-2,4,4},teal,2);
             constexpr const char* styles[]={"Natural","Impact","Resonance","Slow motion"};
-            if(modeHover)g.text(162,110,styles[view],teal,regular);
+            g.button(frontView,"Front",!rack&&std::abs(pose.yaw)<.01f);
+            g.button(sideView,"Side",!rack&&std::abs(pose.yaw-1.57079633f)<.01f);
+            char force[16];snprintf(force,sizeof force,"VEL %3d",tapVelocity);
+            g.text(282,110,force,amber,mono);
+            int thumb=velocityTrack.pixel((tapVelocity-1)/126.);
+            g.fill({velocityTrack.left,103,velocityTrack.right-velocityTrack.left,4},edge,2);
+            g.fill({velocityTrack.left,103,thumb-velocityTrack.left,4},amber,2);
+            g.fill({thumb-5,100,10,10},amber,5);
+            if(pointer.point.face){
+                for(int d:{-1,1}){
+                    g.line(crossX+3*d,crossY,crossX+9*d,crossY,teal,2);
+                    g.line(crossX,crossY+3*d,crossX,crossY+9*d,teal,2);
+                }
+            }
+            if(modeHover)g.text(160,131,styles[view],teal,regular);
             g.frame(focus,raised,8);
             g.center({focus.x+14,focus.y,focus.w-14,focus.h},rack?"Focus bell":"Show kit",paper);
             x=focus.x+16;y=focus.cy();
@@ -616,7 +666,15 @@ struct Workshop {
             g.center(resetView,"Reset view",sand,regular);
         }
         g.fill({28,523,604,1},edge);
-        g.text(28,543,threeD?"Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
+        auto point=pointer.point.face?pointer.point:contacts[bell];
+        if(threeD&&point.face){
+            int slot=rack&&pointer.point.face?pointer.item/5:bell;
+            char info[48];
+            snprintf(info,sizeof info,"%s %d  %s  X %03d  Y %03d",pointer.point.face?"AIM":"HIT",
+                     slot+1,point.face==foundry::Contact::front?"FRONT":"SIDE",point.x,point.y);
+            g.text(28,543,info,pointer.point.face?teal:amber,mono);
+            g.text(274,543,"Drag to rotate  /  Right-click to mute",sand);
+        }else g.text(28,543,threeD?"Click a face  /  Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
         char status[24];
         snprintf(status,sizeof status,"BELL %d %s",bell+1,a[base()+35]?"MUTED":"ACTIVE");
         g.right(632,543,status,a[base()+35]?amber:teal);

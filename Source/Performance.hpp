@@ -2,7 +2,7 @@ MidiDrag dragFile;
 // Shared editor state. All file operations happen on the UI thread.
 int cell=0,learn=-1,nextMap=0,micDrag=-1,keyHeight=ui::keys.h;
 bool exploded=false,compact=false,recording=false;
-struct Take {double ms;int action,velocity;};
+struct Take {double ms;int action,velocity;foundry::Contact point{};};
 std::vector<Take> take;
 Time::time_point takeStart;
 char midiPath[2200]{};
@@ -42,16 +42,25 @@ void saveMidi(bool live){
     mkdir(dir,0700);
 #endif
     snprintf(midiPath,sizeof midiPath,"%s/%s%d.mid",dir,live?"take":"groove",slot);
-    struct Event{int tick,note,vel;};
+    struct Event{int tick,status,note,vel;};
     std::vector<Event> events;
     double scale=a[161]*.008;
-    auto add=[&](double t,int action,int v){
+    auto add=[&](double t,int action,int v,foundry::Contact point={}){
         int tick=std::max(0,int(t+.5)),note=noteForAction(a,action);
-        events.push_back({tick,note,std::max(1,v)});events.push_back({tick+48,note,0});
+        // Leave channel 1 free for classic hits. Separate channels let
+        // simultaneous gestures on different bells carry different XY values.
+        int channel=point.face?1+action/5:0;
+        if(point.face){
+            events.push_back({tick,176+channel,104,point.face==foundry::Contact::side?127:0});
+            events.push_back({tick,176+channel,102,point.x});
+            events.push_back({tick,176+channel,103,point.y});
+        }
+        events.push_back({tick,144+channel,note,std::max(1,v)});
+        events.push_back({tick+48,144+channel,note,0});
     };
     int length=0;
     if(live){
-        for(auto h:take)add(h.ms*scale,h.action,h.velocity);
+        for(auto h:take)add(h.ms*scale,h.action,h.velocity,h.point);
     }else{
         int steps=16*(a[sequenceMode]==2?int(a[chainLength]):1<<int(a[fillId]));
         length=steps*240;
@@ -60,7 +69,7 @@ void saveMidi(bool live){
             if(s.velocity)add(i*240+s.ms*scale,b*5+s.art,s.velocity);
         }
     }
-    std::sort(events.begin(),events.end(),[](auto x,auto y){return x.tick<y.tick;});
+    std::stable_sort(events.begin(),events.end(),[](auto x,auto y){return x.tick<y.tick;});
     using Byte=unsigned char;
     int tempo=int(60000000./a[161]);
     std::vector<Byte> track={0,255,81,3,Byte(tempo>>16),Byte(tempo>>8),Byte(tempo)};
@@ -70,7 +79,7 @@ void saveMidi(bool live){
     };
     int prev=0;
     for(auto e:events){
-        delta(e.tick-prev);prev=e.tick;track.push_back(144);track.push_back(e.note);track.push_back(e.vel);
+        delta(e.tick-prev);prev=e.tick;track.push_back(e.status);track.push_back(e.note);track.push_back(e.vel);
     }
     delta(std::max(0,length-prev));track.insert(track.end(),{255,47,0});
     unsigned n=track.size();

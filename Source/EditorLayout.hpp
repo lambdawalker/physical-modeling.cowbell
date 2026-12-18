@@ -21,6 +21,8 @@ constexpr Rect gestureSelect{902,73,202,27};
 constexpr Rect slot(int i){return {653+35*i,13,31,31};}
 constexpr Rect viewport{16,73,628,486},stage{28,135,foundry::W,foundry::H};
 constexpr Rect model{32,90,35,31},vibration{71,90,35,31},mode{110,90,35,31};
+constexpr Rect frontView{157,93,57,25},sideView{220,93,52,25},velocityArea{337,90,85,31};
+constexpr Track velocityTrack{346,414};
 constexpr Rect focus{430,93,106,25},resetView{544,93,88,25};
 constexpr Rect flatPad(int i){return {stage.x+308*i,stage.y,296,stage.h};}
 constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};

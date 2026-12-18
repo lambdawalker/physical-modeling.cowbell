@@ -83,7 +83,27 @@ and briefly displays the bell and articulation over the instrument.
 In a DAW, keyboard shortcuts depend on the host passing letters to the editor.
 
 Use the cube icon in the viewport for a lightweight two-pad view. Right-click either pad for a muted stroke.
-Click the rim or body to play. Right-click for muted strokes.
+Choose Front or Side to face the selected bell. Move the pointer over the front
+or left wall for the X and Y readout. Click for an open hit or right-click to
+mute. Set VEL from 1 to 127 for mouse strikes. The amber ring follows the hit,
+including when the camera rotates. Show kit restores the rack. The back, loop,
+stand and inside are outside the working area.
+
+Send CC102 for X (0 left, 127 right in the face view), CC103 for Y (0 mouth,
+127 crown) and CC104 to choose front (0-63) or side (64-127). Any of these
+enables XY. Each incoming channel starts at the center (64,64) of the front.
+The MIDI note selects the bell as usual. Use the same channel for the note
+and its position controls. The controls stay set for subsequent notes.
+Changes affect future strikes. Rebounds keep the original point. CC20 returns
+the channel to classic placement and sets its usual position. CC121 resets aim.
+MIDI Learn overrides factory assignments. A mouse hit leaves MIDI aim alone.
+
+In XY the point replaces Strike position and its variation. Use note velocity
+for strength, CC1 for grip and CC21 for angle as usual. Mouth and body notes
+share the position response at the same coordinates. Muted notes still damp
+the shell. The built-in phrases and step patterns use classic placement.
+Live MIDI takes write face, X and Y before each positional note. They use
+channels 2-14 for bells 1-13 and keep classic hits on channel 1.
 Drag to rotate and scroll to zoom. Escape exits.
 Connect MIDI devices before starting. Linux also exposes an ALSA
 sequencer input when available. Audio uses the system default output.
