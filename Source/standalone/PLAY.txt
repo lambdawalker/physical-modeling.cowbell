@@ -1,15 +1,16 @@
-Foundry 3.1.5   /   Campana
+Foundry 3.2.0   /   Campana
 
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
 
-Choose a bell with the arrows in the header or the left and right keys.
-The six LP-inspired profiles are listening approximations. Original restores
-the Foundry sound. Relative adjustments carry over between shells.
+Click the profile name to choose any of the 35 shells. The header arrows or left and right
+keys step through them. The 20 new profiles model mouth and body strikes from reference
+recordings. Original restores the Foundry sound. Relative adjustments carry over between shells.
 In Shell, select Reset shell to restore the selected model's dimensions and material.
-Lengths use LP nominal sizes. Mouth width and depth use dealer opening measurements.
+The new profiles use nominal lengths and estimated openings and thickness.
+The original LP models use dealer opening measurements.
 LP204A uses the current LP204AN. Thickness uses nominal 14-gauge steel (1.90 mm)
-for LP models, estimated for LP229. Stiffness is relative. Original is a custom design.
+for the original LP models, estimated for LP229. Stiffness is relative. Original is a custom design.
 Thickness automation is a multiplier. A saved value of 1 selects the profile thickness.
 
 Resize the window by dragging its border. Vibration switches shell motion on
@@ -19,7 +20,7 @@ The amber ring marks contact. Vibration also controls the traveling ripples.
 The teal sliders set per-hit variation for each adjacent control. Grip shortens the ring.
 Mallet angle changes the direction and duration of contact.
 
-LP ES-15 Salsa Barrio is one step left from Original. It defaults to handheld with a medium pitch and a clear contrast between mouth and back. In More > Mount you can override the profile setting. The profile uses 184.15 mm from the 7-1/4 inch product title, although LP also lists 8 inches in the features. Opening and wall thickness remain estimates. The profile uses a dedicated 16-mode synthesis model fitted to a 7.31-second handheld recording. Eight likely mouth hits and nine likely body taps informed the separate excitation weights. The main mouth peak is near 484 Hz and the strongest body partials cluster around 2279, 2715 and 3412 Hz. The recording includes the player and room, so these are approximate performance characteristics. Use factory modes on this bell and reset Shell to hear the new fit. External measured-mode imports override the factory model. The model uses brushed steel as its material reference.
+LP ES-15 Salsa Barrio defaults to handheld with a medium pitch and a clear contrast between mouth and back. In More > Mount you can override the profile setting. The profile uses 184.15 mm from the 7-1/4 inch product title, although LP also lists 8 inches in the features. Opening and wall thickness remain estimates. The profile uses a dedicated 16-mode synthesis model fitted to a 7.31-second handheld recording. Eight likely mouth hits and nine likely body taps informed the separate excitation weights. The main mouth peak is near 484 Hz and the strongest body partials cluster around 2279, 2715 and 3412 Hz. The recording includes the player and room, so these are approximate performance characteristics. Use factory modes on this bell and reset Shell to hear the new fit. External measured-mode imports override the factory model. The model uses brushed steel as its material reference.
 
 Use + and - to change the bell count from 1 to 13. Click a dimmed number or an unused piano key to extend the rack directly to that position. Reducing the count silences the removed bells and keeps their settings. Save the arrangement in Library. Each position has its own profile, chosen with the arrows beside its name.
 

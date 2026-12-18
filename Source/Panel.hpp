@@ -110,7 +110,8 @@ template<class Box>void paintMode(Box box,int mode){
 }
 
 struct Workshop {
-    bool modeHover=false,rack=true;
+    bool modeHover=false,rack=true,picking=false;
+    static constexpr int pickerRows=(bellCount+2)/3, pickerWidth=308, pickerHeight=350/pickerRows;
     foundry::Pose group[maxSlots];
     using Time=std::chrono::steady_clock;
     Time::time_point hits[maxSlots]{};
@@ -159,6 +160,7 @@ struct Workshop {
         played[note]=Time::now();lastKey=note;fading=true;
     }
     float opacity(){
+        if(picking){fading=false;return 0;}
         if(lastKey<0)return 0;
         float age=std::chrono::duration<float>(Time::now()-played[lastKey]).count();
         float alpha=std::clamp((.94f-age)/.52f,0.f,1.f);
@@ -374,6 +376,15 @@ struct Workshop {
         message=fit?"Measured modes loaded":"Kit loaded";
     }
     template<class Write>bool click(int x,int y,bool threeD,Write write){
+        if(picking){
+            picking=false;
+            int col=(x-18)/pickerWidth,row=(y-55)/pickerHeight;
+            int profile=col*pickerRows+row;
+            if(x>=18&&y>=55&&col<3&&row<pickerRows&&profile<bellCount)
+                write(base()+6,profile);
+            return true;
+        }
+        if(y>=10&&y<44&&x>=187&&x<365){picking=true;return true;}
         if(y>=450){
             int n=pianoAt(x,y);
             if(n>=slots(a)*5&&n<phraseBase)write(slotsId,n/5+1);
@@ -461,6 +472,17 @@ struct Workshop {
             if(b<slots(a))button(x,12,31,instruments[b]+5,bell==b);
             else {box(x,12,31,30,0x202226);label(x+4,32,instruments[b]+5,0x777c83,false);}
         }
+        if(picking){
+            box(10,51,938,358,0x17181b);
+            for(int i=0;i<bellCount;i++){
+                int x=18+i/pickerRows*pickerWidth,y=55+i%pickerRows*pickerHeight;
+                bool selected=int(values()[6])==i;
+                box(x,y,pickerWidth-3,pickerHeight-2,selected?teal:0x303238);
+                label(x+10,y+19,bells[i].name,selected?0x17181b:white,true);
+                if(bells[i].bank)label(x+261,y+19,"NEW",selected?0x17181b:gold,false);
+            }
+            return;
+        }
         int start=page>=7?7:0;
         if(compact)button(18,411,924,"Restore controls",true);
         else for(int j=0;j<8;j++)button(18+(j*924+7)/8,411,111,j==7?(start?"Back":"More"):tabs[j+start],page==j+start&&j<7);
@@ -509,9 +531,11 @@ struct Workshop {
                 button(555,y-15,380,s,i==162&&v);continue;
             }
             int field=fieldOf(i);
-            const char* name=page==1&&field==24?(values()[6]==3||bells[int(values()[6])].handheld?"Thickness (est.)":"Thickness"):
-                page==1&&field==28?(bells[int(values()[6])].handheld?"Depth (est.)":"Mouth depth"):
-                page==1&&field==29&&bells[int(values()[6])].handheld?"Width (est.)":k.name;
+            const auto& shell=bells[int(values()[6])];
+            bool estimated=shell.handheld||shell.bank;
+            const char* name=page==1&&field==24?(values()[6]==3||estimated?"Thickness (est.)":"Thickness"):
+                page==1&&field==28?(estimated?"Depth (est.)":"Mouth depth"):
+                page==1&&field==29&&estimated?"Width (est.)":k.name;
             label(555,y,name,white,true);
             if(auto hint=context(i))label(712,y,hint,teal,false);
             snprintf(s,sizeof s,k.high<=2||i==part(bell,delayId)?"%.2f %s":"%.0f %s",v,k.unit);

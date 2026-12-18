@@ -26,7 +26,7 @@ static Audio render(int id,float value){
     }
     if(id==23)set(6,6); // profile glass vs explicit steel
     if(id==30)set(8,55);
-    if(id==part(0,mountId))set(6,bellCount-1);
+    if(id==part(0,mountId))set(6,14); // ES-15 defaults to handheld
     if(id==part(0,releaseId))set(part(0,mountId),1);
     if(id==standId||id==layoutId)set(linkId,100);
     if(id>=roomId&&id<=roomPan)set(spaceId,3);

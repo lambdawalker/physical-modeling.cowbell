@@ -59,10 +59,12 @@ struct ShellSize {
     double length,width,depth,wall;
     double stock()const{return length*(width+depth)*wall;}
 };
+#include "ReferenceBells.hpp"
 struct BellProfile {
     const char *name,*tone;
     double hz,seconds,secondMode,spread,lowPair,highGain,highLife,bodyGain,mute,contact;
     ShellSize size;int material=0;bool handheld=false;bool barrio=false;
+    const ShellBank* bank=nullptr;
 };
 constexpr BellProfile bells[]={
     {"Original", "Foundry campana",540,.65,1.487,1,1,1,1,1,1,1,{180,150,78,1}},
@@ -80,7 +82,28 @@ constexpr BellProfile bells[]={
     {"Cobre","Brass / mellow body",449,.75,1.4,.92,1.14,.81,.96,1.22,.94,1.14,{195,131,69,1.72},2},
     {"North Star","Stainless / cutting treble",833,.55,1.62,1.09,.83,1.29,.94,1.1,.64,.75,{112,82,47,1.4},1},
     // LP ES-15. Nominal 7.25 in. Opening, gauge, pitch and modes are estimates.
-    {"LP ES-15 Salsa Barrio","Clear mouth / dry back",483.8,.60,1.52,1.065,.69,1.02,.74,1.38,.73,.69,{184.15,135,63,1.90},0,true,true}
+    {"LP ES-15 Salsa Barrio","Clear mouth / dry back",483.8,.60,1.52,1.065,.69,1.02,.74,1.38,.73,.69,{184.15,135,63,1.90},0,true,true},
+    // Append only. Saved kits store the index of each model.
+    {"LP ES-13 Claro","Handheld / bright, dry taps",494,0.211,1,1,1,1,1,1,.91,.69,{184.15,132,63,1.75},0,true,false,&referenceBanks[0]},
+    {"Pearl PCB6","Close low pair / clear knock",548,0.196,1,1,1,1,1,1,.91,.69,{152.4,104,66,1.75},0,false,false,&referenceBanks[1]},
+    {"LP206AVH","Octave ring / short punch",446,0.406,1,1,1,1,1,1,.91,.69,{203.2,145,64,1.75},0,false,false,&referenceBanks[2]},
+    {"Stagg TC-4","Singing low / bright stick",590,1.439,1,1,1,1,1,1,.91,.69,{114.3,81,52,1.75},0,false,false,&referenceBanks[3]},
+    {"CMS 5\"","Clean ping / crisp edge",548,1.439,1,1,1,1,1,1,.91,.69,{127,97,58,1.75},0,false,false,&referenceBanks[4]},
+    {"CMS 6\"","Twin voices / long tail",496,1.439,1,1,1,1,1,1,.91,.69,{152.4,108,62,1.75},0,false,false,&referenceBanks[5]},
+    {"CMS 7\"","Cutting high ring",443,1.439,1,1,1,1,1,1,.91,.69,{177.8,128,68,1.75},0,false,false,&referenceBanks[6]},
+    {"Herch 5\"","Round mouth / bright back",503,1.439,1,1,1,1,1,1,.91,.69,{127,100,55,1.75},0,false,false,&referenceBanks[7]},
+    {"Herch 7\"","Low beating / dry click",452,1.439,1,1,1,1,1,1,.91,.69,{177.8,132,63,1.75},0,false,false,&referenceBanks[8]},
+    {"Herch 9\"","Deep low / cutting tap",425,1.439,1,1,1,1,1,1,.91,.69,{228.6,146,77,1.75},0,false,false,&referenceBanks[9]},
+    {"La Rosa 4\"","High bell / short attack",941,1.214,1,1,1,1,1,1,.91,.69,{101.6,79,46,1.75},0,false,false,&referenceBanks[10]},
+    {"La Rosa 5\"","Two pitches / sharp tap",738,0.646,1,1,1,1,1,1,.91,.69,{127,92,57,1.75},0,false,false,&referenceBanks[11]},
+    {"La Rosa 7\"","Bright pair / hollow body",607,1.439,1,1,1,1,1,1,.91,.69,{177.8,126,64,1.75},0,false,false,&referenceBanks[12]},
+    {"LP ES-12 Cha-Cha","High / short and tight",683,0.219,1,1,1,1,1,1,.91,.69,{127,94,55,1.75},0,false,false,&referenceBanks[13]},
+    {"LP ES-3 Bongo","Handheld / round mouth",520,0.380,1,1,1,1,1,1,.91,.69,{203.2,145,64,1.75},0,true,false,&referenceBanks[14]},
+    {"LP ES-8 Songo","Open / strong upper ring",502,0.629,1,1,1,1,1,1,.91,.69,{203.2,129,68,1.75},0,false,false,&referenceBanks[15]},
+    {"LP ES-14 Mambo","Shallow shell / beating lows",500,0.392,1,1,1,1,1,1,.91,.69,{203.2,132,48,1.75},0,false,false,&referenceBanks[16]},
+    {"LP ES-10 Bongo","Deep / bright high partial",418,1.333,1,1,1,1,1,1,.91,.69,{203.2,145,62,1.75},0,false,false,&referenceBanks[17]},
+    {"LP ES-11 Claro","Low, sustained / crisp tip",404,1.439,1,1,1,1,1,1,.91,.69,{184.15,129,59,1.75},0,false,false,&referenceBanks[18]},
+    {"LP ES-17 Big Band","Deep pair / focused body",317,1.155,1,1,1,1,1,1,.91,.69,{209.55,123,66,1.75},0,false,false,&referenceBanks[19]}
 };
 constexpr int bellCount=sizeof(bells)/sizeof(bells[0]);
 inline ShellSize shellSize(const float* p){

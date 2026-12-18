@@ -150,7 +150,10 @@ int main(int argc,char** argv){
             case SDL_KEYDOWN:{
                 if(e.key.keysym.sym==SDLK_LEFT)cycle(-1);
                 if(e.key.keysym.sym==SDLK_RIGHT)cycle(1);
-                if(e.key.keysym.sym==SDLK_ESCAPE)running=false;
+                if(e.key.keysym.sym==SDLK_ESCAPE){
+                    if(wk.picking){wk.picking=false;dirty=true;}
+                    else running=false;
+                }
                 if(!e.key.repeat&&!(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)))playKey(wk.letter(e.key.keysym.sym));
                 break;}
             case SDL_MOUSEBUTTONDOWN:{

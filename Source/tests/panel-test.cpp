@@ -11,6 +11,17 @@ struct MidiDrag { void start(const char*){} };
 int main(){
     Workshop w;
     w.a[slotsId]=maxSlots;
+    w.bell=2;
+    auto click=[&](int x,int y){return w.click(x,y,true,[&](int i,float v){
+        assert(i==baseFor(2)+6);w.a[i]=v;
+    });};
+    for(int i=0;i<bellCount;i++){
+        assert(click(235,27)&&w.picking);
+        assert(click(32+i/w.pickerRows*w.pickerWidth,68+i%w.pickerRows*w.pickerHeight));
+        assert(!w.picking&&w.values()[6]==i);
+    }
+    assert(click(235,27)&&click(5,100)&&!w.picking&&w.values()[6]==bellCount-1);
+    assert(!click(160,27)&&!click(382,27));
     auto endpoints=[&](int id,int left,int right,int y){
         assert(w.at(left,y)==id&&w.at(right,y)==id);
         auto c=spec(id);

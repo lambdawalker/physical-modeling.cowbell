@@ -20,6 +20,7 @@ kit[0-9]*.txt
 # Only these synthetic previews and MIDI examples ship with the website
 !/Demos/LP-ES-15-groove.wav
 !/Demos/Materials.wav
+!/Demos/Reference-bells.wav
 !/Demos/Salsa-phrases.mid
 !/Demos/Ensemble.wav
 !/Demos/Alternation-0-100.wav
