@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 struct Control { const char *name,*symbol,*unit; float low,high,start; };
 constexpr Control controls[] = {
     {"Tuning","tuning","Hz",250,900,540},
@@ -106,6 +107,41 @@ constexpr BellProfile bells[]={
     {"LP ES-17 Big Band","Deep pair / focused body",317,1.155,1,1,1,1,1,1,.91,.69,{209.55,123,66,1.75},0,false,false,&referenceBanks[19]}
 };
 constexpr int bellCount=sizeof(bells)/sizeof(bells[0]);
+// Kits and DAW parameters use the original IDs. Only presentation follows
+// this order, including numeric runs such as ES-3, ES-8, ES-10.
+constexpr bool bellNameLess(const char* a,const char* b){
+    auto digit=[](char c){return c>='0'&&c<='9';};
+    auto lower=[](char c){return c>='A'&&c<='Z'?c+32:int(c);};
+    while(*a&&*b){
+        if(digit(*a)&&digit(*b)){
+            int x=0,y=0;
+            while(digit(*a))x=10*x+(*a++-'0');
+            while(digit(*b))y=10*y+(*b++-'0');
+            if(x!=y)return x<y;
+        }else{
+            if(lower(*a)!=lower(*b))return lower(*a)<lower(*b);
+            ++a;++b;
+        }
+    }
+    return !*a&&*b;
+}
+constexpr auto bellOrder=[]{
+    std::array<int,bellCount> order{};
+    for(int i=0;i<bellCount;i++){
+        int j=i;
+        while(j&&bellNameLess(bells[i].name,bells[order[j-1]].name)){
+            order[j]=order[j-1];
+            --j;
+        }
+        order[j]=i;
+    }
+    return order;
+}();
+inline int stepProfile(int profile,int direction){
+    for(int i=0;i<bellCount;i++)
+        if(bellOrder[i]==profile)return bellOrder[(i+direction+bellCount)%bellCount];
+    return bellOrder[0];
+}
 inline ShellSize shellSize(const float* p){
     auto ref=bells[int(p[6])].size;
     return {ref.length*p[27]/100,ref.width*p[29]/100,ref.depth*p[28]/100,ref.wall*p[24]};

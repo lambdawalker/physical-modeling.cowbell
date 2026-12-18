@@ -202,7 +202,7 @@ class Editor final : public UI {
             slider=wk.at(x,y);editParameter(slider,true);change(x);return true;
         }
         if(y>=10&&y<44&&x>=153&&x<396){
-            profile=(profile+(x<187||e.button==3?bellCount-1:1))%bellCount;
+            profile=stepProfile(profile,x<187||e.button==3?-1:1);
             int id=wk.base()+6;values[6]=profile;editParameter(id,true);setParameterValue(id,profile);editParameter(id,false);dirty=true;
             repaint();return true;
         }

@@ -7,17 +7,9 @@
 constexpr double pi = 3.141592653589793;
 #include "Controls.hpp"
 #include "Barrio.hpp"
-// Approximate shell modes. The broad and narrow faces give two strong
-// low modes. Higher bending modes lose energy faster.
-struct Mode { double ratio, strength, lifetime; int order; };
-constexpr Mode modes[] = {
-    {1,1,1,1},{1.487,.88,.83,2},{1.525,.15,.47,2},
-    {2.19,.25,.43,3},{2.74,.32,.31,4},{3.36,.29,.24,3},
-    {3.97,.24,.19,5},{4.31,.19,.22,4},{5.16,.22,.14,6},
-    {6.24,.17,.12,5},{7.51,.19,.09,7},{8.29,.17,.08,6},
-    {9.87,.15,.064,8},{11.6,.14,.051,9},{13.27,.13,.04,10},
-    {15.51,.12,.034,11}
-};
+#include "Classic.hpp"
+// Spatial order for grip and tangential force along each shell face.
+constexpr int modeOrder[]={1,2,2,3,4,3,5,4,6,5,7,6,8,9,10,11};
 struct Resonator {
     double x=0,v=0,c=0,s=0,drive=0;
     double step(double force,double grip) {
@@ -82,7 +74,8 @@ struct Voice {
         return double(seed)/2147483648.-1.;
     }
     const ShellBank* reference()const{
-        return p[36]&&measurement[1]>0?nullptr:bells[profile].bank;
+        if(p[36]&&measurement[1]>0)return nullptr;
+        return profile<classicCount?&classicBanks[profile]:bells[profile].bank;
     }
     bool nativeBarrio()const{return bells[profile].barrio&&!(p[36]&&measurement[1]>0);}
     void damp(int note,double rate){
@@ -102,7 +95,7 @@ struct Voice {
         const double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
         for(unsigned i=0;i<16;i++){
             // A wrapping hand absorbs more of the broad-face vibration.
-            const double loss=(fit?38.:nativeBarrio()&&i<5?54.:i==0?46.:i<3?29.:15.)*grip*grip*(1+.85*std::sin((p[30]-50)*.03*modes[i].order));
+            const double loss=(fit?38.:nativeBarrio()&&i<5?54.:i==0?46.:i<3?29.:15.)*grip*grip*(1+.85*std::sin((p[30]-50)*.03*modeOrder[i]));
             const double touch=held ? 6.907755/(bells[profile].mute*(i==0?.058:.14)) : 0.;
             damping[i]=note==60?choke:std::exp(-std::max(0.,loss+touch+mountLoss+(fit?fast*fit->modes[i].early:0.))/rate);
         }
@@ -110,7 +103,7 @@ struct Voice {
     void excite(int note,double position,double angle){
         const bool body=note==57||note==58;
         for(unsigned i=0;i<16;i++){
-            double phase=modes[i].order*(body?.62+.45*position:position);
+            double phase=modeOrder[i]*(body?.62+.45*position:position);
             double normal=body?(i==0?.055:i<3?.25:.95*bells[profile].bodyGain)*std::cos(phase)
                               :.18+.82*std::cos(phase);
             if(auto fit=reference()){
@@ -122,7 +115,7 @@ struct Voice {
             }else if(nativeBarrio()){
                 auto& m=barrioModes[i];
                 double offset=position-.27*.4*pi;
-                double phi=offset*(1.+.26*modes[i].order);
+                double phi=offset*(1.+.26*modeOrder[i]);
                 normal=(body?1.77*m.body:1.85*m.mouth)*(std::cos(phi)+.32*std::sin(phi*(i%2?1:-1)));
             }
             // An angled blow drives a smaller normal impulse and more lateral motion.
@@ -141,8 +134,9 @@ struct Voice {
         // Approximate sheet mass from the shell perimeter. Keep measured
         // amplitude ratios independent of the factory profile.
         const auto bankFit=reference();
-        const double stock=bankFit?shell.size.stock():bells[0].size.stock();
-        const double responseScale=p[36]&&measurement[1]>0?1.:
+        const bool measured=p[36]&&measurement[1]>0;
+        const double stock=shell.bank?shell.size.stock():bells[0].size.stock();
+        const double responseScale=measured?1.:
             std::sqrt(stock/(shellSize(p).stock()*mat.density));
         const double hz=displayed(0,p[0],profile)*tuneScale,seconds=displayed(1,p[1],profile)*timeScale;
         prevHz=p[0]; prevDecay=p[1]; prevRate=rate;
@@ -150,33 +144,32 @@ struct Voice {
         for(unsigned i=0;i<16;++i) {
 
             auto& r=bank[i];
-            const auto& m=modes[i];
-            // Keep the doublet close while changing the spacing of bending modes.
-            const double ratio=bankFit?bankFit->modes[i].hz/shell.hz:nativeBarrio()?barrioModes[i].hz/shell.hz:i==0?1.:i==1?shell.secondMode:
-                i==2?shell.secondMode+.038:m.ratio*shell.spread;
-            bool measured=p[36]&&measurement[1]>0;
             if(measured&&i>=8){r={};continue;}
             const float* fit=measurement+4*(i%8);
+            double baseHz,t60,drive;
+            if(measured){
+                baseHz=fit[0]*p[0]/540*tuneScale;
+                t60=fit[2]*p[1]/.65*timeScale;
+                drive=fit[1];
+            }else if(bankFit){
+                const auto& mode=bankFit->modes[i];
+                baseHz=mode.hz/shell.hz*hz;
+                t60=seconds/shell.seconds*mat.life*6.907755/mode.loss*(mode.hz<1300?1.:mat.highLife);
+                drive=mode.hz<1300?1.:mat.brightness;
+            }else{
+                baseHz=barrioModes[i].hz/shell.hz*hz;
+                t60=seconds/shell.seconds*mat.life*6.907755/barrioModes[i].loss*(i<5?1.:mat.highLife);
+                drive=i<5?1.:mat.brightness;
+            }
             double shape=shellPitch(p,i)*(1-.00021*(all[tempId]-20)
                 +.00017*(ext[asymId]-5)*(i%2?1:-1)-.00013*ext[dentId]*(1+i%4)
                 +(mountFor(profile,ext)==0?.00008*(ext[tensionId]-45):-.003)+(nativeBarrio()||(bankFit&&shell.handheld)?.003:0.));
-            const double f=(measured?fit[0]*p[0]/540*tuneScale:ratio*hz)*shape*(1-.00012*p[26]*(i%3))/rate;
+            const double f=baseHz*shape*(1-.00012*p[26]*(i%3))/rate;
             if(f>=.48) { r={}; continue; }
             // Exact damped rotation, with decay specified as time to -60 dB.
-            double t60=seconds*mat.life*m.lifetime*(i<3?1.:shell.highLife*mat.highLife);
-            if(measured)t60=fit[2]*p[1]/.65*timeScale;
-            else if(bankFit){
-                const auto& mode=bankFit->modes[i];
-                t60=seconds/shell.seconds*mat.life*6.907755/mode.loss*(mode.hz<1300?1.:mat.highLife);
-            }
-            else if(nativeBarrio())t60=seconds/shell.seconds*mat.life*6.907755/barrioModes[i].loss*(i<5?1.:mat.highLife);
             const double loss=std::exp(-6.907755/(rate*t60/(1+p[26]*.012)));
             r.c=loss*std::cos(2*pi*f);
             r.s=loss*std::sin(2*pi*f);
-            double drive=m.strength*(i==0?1.:i<3?shell.lowPair:shell.highGain*mat.brightness);
-            if(measured)drive=fit[1];
-            else if(bankFit)drive=bankFit->modes[i].hz<1300?1.:mat.brightness;
-            else if(nativeBarrio())drive=i<5?1.:mat.brightness;
             r.drive=responseScale*drive*pickup(i)*std::min(1.,(.48-f)/.08);
         }
         damp(lastNote,rate);
@@ -259,23 +252,29 @@ struct Voice {
             coupling[j]*=1+energy*(nativeBarrio()&&j<5?0:j)*.065;
             if(measured&&j<8){
                 // Normalize the reference open stroke at the default placement.
-                double ref=.18+.82*std::cos(modes[j].order*.27*.4*pi);
+                double ref=.18+.82*std::cos(modeOrder[j]*.27*.4*pi);
                 coupling[j]*=(velocity+(1-velocity)*measurement[j*4+3])/std::max(.34,std::abs(ref));
             }
         }
-        rise=riseLength=reference()?int(rate*.001):nativeBarrio()?int(rate*(note==56||note==59?.017:.002)):measured?int(rate*.001*(measurement[32]*velocity+measurement[33]*(1-velocity))):0;
+        double onset=.001;
+        const bool body=note==57||note==58;
+        if(measured)onset=.001*(measurement[32]*velocity+measurement[33]*(1-velocity));
+        else if(nativeBarrio())onset=body?.012:.020;
+        rise=riseLength=int(rate*onset);
         const double soft=1.-hardness;
         // Flexible sticks broaden the contact. A sliding tip excites
         // tangential modes, including a small slip on a straight strike.
         double glance=ext[glanceId]*.01,oblique=std::abs(std::sin(angle));
         double shear=ext[frictionId]*.01*(.16+.38*glance+.46*oblique);
         const double contact=(1+.006*ext[flexId]+.4*glance)*(1.+.32*oblique);
-        double duration=measured?.00005+.00075*soft*soft:
-            materials[materialOf(p)].contact*bells[profile].contact*(.00007+.0011*soft*soft)*(1.2-.3*velocity);
+        // Shorter contact preserves upper modes in the original shell designs.
+        const double tip=materials[materialOf(p)].contact*bells[profile].contact*(profile<classicCount?.75:1.);
+        double duration=measured?.00005+.00075*soft*soft:tip*(.00007+.0011*soft*soft)*(1.2-.3*velocity);
         double samples=std::clamp(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*duration*contact,2.,511.);
         const double scale=std::sqrt(p[19]/60.)*forceGain*velocity*std::pow(10.,hitDb/20.);
-        if(auto fit=reference()){
-            double strength=(note==57||note==58)?fit->bodyNoise:fit->mouthNoise;
+        if(!measured){
+            auto fit=reference();
+            const double strength=fit?(body?fit->bodyNoise:fit->mouthNoise):(body?.245:.22);
             contactBand.start(rate,scale*strength*pickup(12)*materials[materialOf(p)].brightness,hardness,position);
         }
         for(int j=1;j<16;j++)

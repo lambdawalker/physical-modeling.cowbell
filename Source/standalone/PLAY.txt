@@ -1,12 +1,15 @@
-Foundry 3.2.0   /   Campana
+Foundry 3.2.1   /   Campana
 
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
 
 Click the profile name to choose any of the 35 shells. The header arrows or left and right
-keys step through them. The 20 new profiles model mouth and body strikes from reference
+keys step through them alphabetically. Model numbers follow numeric order.
+The 20 new profiles model mouth and body strikes from reference
 recordings. Original restores the Foundry sound. Relative adjustments carry over between shells.
 In Shell, select Reset shell to restore the selected model's dimensions and material.
+The original 15 bells now use distinct mouth and body responses with a short contact
+sound. Glass rings longer and maple gives a short knock. Saved kits keep their bell IDs.
 The new profiles use nominal lengths and estimated openings and thickness.
 The original LP models use dealer opening measurements.
 LP204A uses the current LP204AN. Thickness uses nominal 14-gauge steel (1.90 mm)

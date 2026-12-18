@@ -21,6 +21,7 @@ kit[0-9]*.txt
 !/Demos/LP-ES-15-groove.wav
 !/Demos/Materials.wav
 !/Demos/Reference-bells.wav
+!/Demos/Classic-before-after.wav
 !/Demos/Salsa-phrases.mid
 !/Demos/Ensemble.wav
 !/Demos/Alternation-0-100.wav

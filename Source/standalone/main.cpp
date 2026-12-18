@@ -108,7 +108,7 @@ int main(int argc,char** argv){
     Uint32 next=0;
     auto cycle=[&](int direction){
         SDL_LockAudioDevice(device);
-        int index=(int(wk.values()[6])+direction+bellCount)%bellCount;
+        int index=stepProfile(int(wk.values()[6]),direction);
         wk.values()[6]=index;synth.setParameterValue(wk.base()+6,float(index));
         SDL_UnlockAudioDevice(device);
         dirty=true;

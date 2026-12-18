@@ -15,12 +15,20 @@ int main(){
     auto click=[&](int x,int y){return w.click(x,y,true,[&](int i,float v){
         assert(i==baseFor(2)+6);w.a[i]=v;
     });};
+    assert(!std::strcmp(bells[bellOrder.front()].name,"Blue Hour"));
+    assert(!std::strcmp(bells[bellOrder.back()].name,"Sunset"));
+    assert(bellNameLess("LP ES-8","LP ES-10"));
+    assert(stepProfile(0,1)==16); // Original -> Pearl PCB6
     for(int i=0;i<bellCount;i++){
+        int id=bellOrder[i];
+        if(i)assert(bellNameLess(bells[bellOrder[i-1]].name,bells[id].name));
+        assert(stepProfile(id,1)==bellOrder[(i+1)%bellCount]);
+        assert(stepProfile(id,-1)==bellOrder[(i+bellCount-1)%bellCount]);
         assert(click(235,27)&&w.picking);
         assert(click(32+i/w.pickerRows*w.pickerWidth,68+i%w.pickerRows*w.pickerHeight));
-        assert(!w.picking&&w.values()[6]==i);
+        assert(!w.picking&&w.values()[6]==id);
     }
-    assert(click(235,27)&&click(5,100)&&!w.picking&&w.values()[6]==bellCount-1);
+    assert(click(235,27)&&click(5,100)&&!w.picking&&w.values()[6]==bellOrder.back());
     assert(!click(160,27)&&!click(382,27));
     auto endpoints=[&](int id,int left,int right,int y){
         assert(w.at(left,y)==id&&w.at(right,y)==id);

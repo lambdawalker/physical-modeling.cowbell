@@ -381,7 +381,7 @@ struct Workshop {
             int col=(x-18)/pickerWidth,row=(y-55)/pickerHeight;
             int profile=col*pickerRows+row;
             if(x>=18&&y>=55&&col<3&&row<pickerRows&&profile<bellCount)
-                write(base()+6,profile);
+                write(base()+6,bellOrder[profile]);
             return true;
         }
         if(y>=10&&y<44&&x>=187&&x<365){picking=true;return true;}
@@ -476,10 +476,11 @@ struct Workshop {
             box(10,51,938,358,0x17181b);
             for(int i=0;i<bellCount;i++){
                 int x=18+i/pickerRows*pickerWidth,y=55+i%pickerRows*pickerHeight;
-                bool selected=int(values()[6])==i;
+                int id=bellOrder[i];
+                bool selected=int(values()[6])==id;
                 box(x,y,pickerWidth-3,pickerHeight-2,selected?teal:0x303238);
-                label(x+10,y+19,bells[i].name,selected?0x17181b:white,true);
-                if(bells[i].bank)label(x+261,y+19,"NEW",selected?0x17181b:gold,false);
+                label(x+10,y+19,bells[id].name,selected?0x17181b:white,true);
+                if(bells[id].bank)label(x+261,y+19,"NEW",selected?0x17181b:gold,false);
             }
             return;
         }

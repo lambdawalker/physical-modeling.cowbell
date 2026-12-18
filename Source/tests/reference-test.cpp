@@ -42,17 +42,31 @@ static int peak(const std::vector<float>& x){
 
 int main(){
     assert(bells[14].barrio);
-    for(int i=15;i<bellCount;i++){
-        auto fit=bells[i].bank;
-        assert(fit&&fit->modes[0].hz==bells[i].hz);
-        for(auto m:fit->modes)assert(m.hz>0&&m.loss>0&&m.early>=0);
+    // Dominant mouth tones in 3.2.0, including native material tuning.
+    constexpr int pitches[]={540,485,380,318,720,641,689,386,793,335,411,812,350,870,482};
+    for(int i=0;i<bellCount;i++){
+        if(!bells[i].barrio){
+            auto fit=i<classicCount?&classicBanks[i]:bells[i].bank;
+            assert(fit&&fit->modes[0].hz==bells[i].hz);
+            for(auto m:fit->modes)assert(m.hz>0&&m.loss>0&&m.early>=0);
+        }
         auto mouth=render(i,60,48000,9600),body=render(i,62,48000,9600);
         assert(mouth!=body);
         assert(mouth==render(i,60,48000,113));
         assert(body!=render(i,62,48000,113,74));
         render(i,61,44100,256);
         render(i,63,96000,256);
-        if(i==15||i==16){
+        if(i<15){
+            assert(std::abs(peak(mouth)-pitches[i])<=4);
+            assert(peak(body)>1.7*pitches[i]);
+            double lip=0,tap=0;
+            for(int j=0;j<4800;j++){
+                lip+=mouth[j]*mouth[j];
+                tap+=body[j]*body[j];
+            }
+            // The handheld Barrio recording has particularly quiet taps.
+            assert(tap<lip&&tap>lip*(bells[i].barrio?.02:.12));
+        }else if(i==15||i==16){
             assert(std::abs(peak(mouth)-(i==15?1082:548))<=4);
             assert(std::abs(peak(body)-(i==15?1826:1579))<=4);
         }
