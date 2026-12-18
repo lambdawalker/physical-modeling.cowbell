@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
-#include "vendor/pulso/common/include/pm/ui/controls.hpp"
+#include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include <vector>
 #ifdef FOUNDRY_PORTABLE_UI
 #include "Art.hpp"

@@ -17,9 +17,10 @@ static void checkPiano(){
         w.keyHeight=height;
         w.pianoOffset=0;
         auto layout=w.keyboardLayout();
-        assert(layout.keys[6].rect.w==30&&layout.keys[7].rect.w==16);
-        assert((layout.limit>0)==(count>=8));
+        assert(layout.keys[6].rect.w==25&&layout.keys[7].rect.w==16);
+        assert((layout.limit>0)==(count>=9));
         assert(!w.beginPianoDrag(64,710));
+        assert(w.pressPiano(ui::fire.cx(),ui::fire.cy(),write)==5*w.bell);
         for(int j=0;j<layout.count;j++){
             auto k=layout.keys[j];
             int y=k.rect.y+k.rect.h-9;

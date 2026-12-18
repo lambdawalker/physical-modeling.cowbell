@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-#include "vendor/pulso/common/include/pm/ui/controls.hpp"
+#include "vendor/pulso/common/include/pm/ui/piano.hpp"
 
 using Canvas = pm::ui::Canvas<1120, 800>;
 namespace ui {
@@ -29,10 +29,10 @@ constexpr Rect flatPad(int i){return {stage.x+308*i,stage.y,296,stage.h};}
 constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};
 constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
-constexpr Rect articulation{16,642,260,142};
-constexpr Rect articulationStep(int i){return {30+202*i,677,30,30};}
-constexpr Rect keyboard{292,642,812,142},keys=keyboard.inset(8);
-constexpr Rect keyboardScroll{keys.x,keys.y+keys.h-15,keys.w,16};
+using pm::ui::Piano;
+constexpr Rect articulation=Piano::articulation,fire=Piano::fire;
+constexpr Rect articulationStep(int i){return Piano::step(i);}
+constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
 constexpr Rect side{660,108,444,464},sideAction{956,73,148,26};
 constexpr Rect row(int j){return {672,122+61*j,420,48};}
 constexpr Rect rowButton(int j){return {672,row(j).y+4,420,40};}

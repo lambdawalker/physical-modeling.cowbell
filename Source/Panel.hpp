@@ -11,53 +11,16 @@ struct Workshop {
     static constexpr const char* letters="QWERTYUIOPASDFGHJKLZXCVBNM";
     static constexpr const char* strokes[]={"Open mouth","Muted body","Open body","Muted mouth","Choke"};
     static constexpr const char* instruments[]={"Bell 1","Bell 2","Bell 3","Bell 4","Bell 5","Bell 6","Bell 7","Bell 8","Bell 9","Bell 10","Bell 11","Bell 12","Bell 13"};
-    // The first eight bell groups and the six phrase notes fill the viewport.
-    // Larger racks extend to the right without shrinking the playing surface.
-    struct Piano {
-        struct Key { ui::Rect rect; bool black; };
-        Key keys[phraseBase+6];
-        static constexpr int unit=30,halfSharp=8;
-        int count,limit,offset;
-        static int action(int j){return j<6?phraseBase+j:j-6;}
-        Piano(int bells,int height,int scroll=0){
-            count=6+std::min(int(phraseBase),std::max(40,(bells+1)*5));
-            constexpr bool sharp[]={false,true,false,true,false,false,true,false,true,false,true,false};
-            auto black=[&](int j){return sharp[(54+j)%12];};
-            int whites=0;
-            for(int j=0;j<count;j++)if(!black(j))whites++;
-            int width=whites*unit+halfSharp+(black(count-1)?halfSharp:0);
-            limit=std::max(0,width-ui::keys.w);
-            offset=std::clamp(scroll,0,limit);
-            if(limit)height=std::min(height,ui::keys.h-18);
-            int start=ui::keys.x-offset,cursor=start+halfSharp;
-            for(int j=0;j<count;j++){
-                bool raised=black(j);
-                int x=raised?cursor-halfSharp:cursor;
-                int right=cursor+(raised?halfSharp:unit);
-                // Fill the space below a sharp at either end of the range.
-                if(j==1)x=start;
-                if(j==count-2&&black(count-1))right=start+width;
-                keys[j]={{x,ui::keys.y,right-x,raised?height*62/100:height},raised};
-                if(!raised)cursor+=unit;
-            }
-        }
-        ui::Rect thumb()const{
-            auto rail=ui::keyboardScroll;
-            int w=rail.w*rail.w/(rail.w+limit);
-            return {rail.x+(limit?offset*(rail.w-w)/limit:0),rail.y,w,rail.h};
-        }
-    };
     int pianoOffset=0,grabX=0,grabY=0,grabOffset=0;
     enum PianoDrag {idle,pressed,panning,scrollbar} pianoDrag=idle;
-    Piano keyboardLayout()const{return Piano(slots(a),keyHeight,pianoOffset);}
+    pm::ui::RackPiano keyboardLayout()const{
+        return {54,phraseBase,slots(a),5,pianoOffset,keyHeight};
+    }
     pm::ui::Slots rackSlots=ui::strip;
     void revealBell(){
         rackSlots.reveal(bell);
-        auto layout=keyboardLayout();
         int first=6+5*bell;
-        auto left=layout.keys[first].rect,right=layout.keys[first+4].rect;
-        pianoOffset=layout.offset+std::min(0,left.x-ui::keys.x)
-                    +std::max(0,right.x+right.w-ui::keys.x-ui::keys.w);
+        pianoOffset=bell?keyboardLayout().reveal(first,first+4):0;
     }
     int bank()const{return bell/4*4;}
     void clampSelection(){
@@ -73,15 +36,7 @@ struct Workshop {
         }
         return -1;
     }
-    int pianoAt(int x,int y)const{
-        if(!ui::keys.contains(x,y))return -1;
-        auto piano=keyboardLayout();
-        for(bool black:{true,false})for(int j=0;j<piano.count;j++){
-            auto k=piano.keys[j];
-            if(k.black==black&&k.rect.contains(x,y))return Piano::action(j);
-        }
-        return -1;
-    }
+    int pianoAt(int x,int y)const{return keyboardLayout().actionAt(x,y);}
     Time::time_point played[phraseBase]{};
     int lastKey=-1;
     bool fading=false;
@@ -107,53 +62,26 @@ struct Workshop {
     void piano(ui::Painter& g)const{
         using namespace ui;
         int mode=int(a[gestureId(bell)]);
-        g.frame(articulation,surface,9);
-        g.text(32,667,"ARTICULATION",sand,smallBold);
         char tag[32];
         snprintf(tag,sizeof tag,"BELL %d",bell+1);
-        g.right(260,667,tag,teal);
-        g.center({60,677,172,30},gestureNames[mode],paper,title);
-        for(int i=0;i<2;i++)g.button(articulationStep(i),i?">":"<");
+        Piano::heading(g,tag,gestureNames[mode]);
         int target=gestureId(bell);
         articulationDial.paint(g,input,target,mode,0,6,{},controller(target));
         snprintf(tag,sizeof tag,"MIDI %d",noteForAction(a,5*bell));
         g.center({162,719,90,24},tag,sand,mono);
-        g.frame(keyboard,well);
         auto now=Time::now();
         auto layout=keyboardLayout();
-        if(layout.limit){
-            auto r=layout.thumb();
-            g.fill({keys.x,r.cy()-3,keys.w,6},surface,3);
-            g.fill({r.x,r.cy()-5,r.w,10},0x454849,5);
-            for(int i:{-1,0,1})g.fill({r.cx()+5*i-1,r.cy()-3,2,6},teal,1);
-        }
-        for(bool black:{false,true})for(int j=0;j<layout.count;j++){
-            auto k=layout.keys[j];
-            if(k.black!=black)continue;
-            int n=Piano::action(j);
+        layout.paint(g,[&](int j)->pm::ui::PianoLabel{
+            constexpr const char* codes[]={"O","MB","B","M","X"};
+            int n=layout.action(j);
             bool phrase=n>=phraseBase,unused=!phrase&&n>=slots(a)*5;
             bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:
                             std::chrono::duration<float>(now-played[n]).count()<.19f;
-            bool selected=!phrase&&n/5==bell;
-            unsigned accent=selected?amber:teal;
-            unsigned face=lit?amber:unused?(black?well:raised):black?well:phrase?teal:0xe6e5e9;
-            unsigned color=lit?ink:unused?sand:black?(phrase?paper:accent):ink;
-            Rect r=k.rect;
-            int right=std::min(keys.x+keys.w,r.x+r.w);
-            r.x=std::max(keys.x,r.x);
-            r.w=right-r.x;
-            if(r.w<=2)continue;
-            // The key bed remains playable through the hairline between caps.
-            if(!black){r.x+=1;r.w-=2;}
-            g.fill(r,unused?edge:lit?0xc98539:!black||selected?accent:0x373638,3);
-            g.fill({r.x,r.y,r.w,r.h-(black?1:4)},face,3);
-            if(r.w<12)continue;
-            pm::ui::noteName(g,r,noteForAction(a,n),black,lit?ink:unused?muted:black?paper:0x454e50);
             int index=phrase?20+n-phraseBase:n-bank()*5;
-            if(!unused&&!phrase&&(index<0||index>=20))continue;
-            char shortcut[]={unused?'+':letters[index],0};
-            g.center({r.x,r.y+r.h-19,r.w,15},shortcut,color,mono);
-        }
+            char key=unused?'+':phrase||(index>=0&&index<20)?letters[index]:0;
+            return {noteForAction(a,n),key,phrase||unused?nullptr:codes[n%5],
+                    phrase,unused,lit,!phrase&&n/5==bell};
+        });
     }
     void strike(int b,unsigned code){
         if(recording&&code)take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),5*b+int((code>>7)&7),int(code&127)});
@@ -403,6 +331,7 @@ struct Workshop {
         return -1;
     }
     template<class Write>int pressPiano(int x,int y,Write write){
+        if(ui::fire.contains(x,y))return bell*5;
         int n=pianoAt(x,y);
         if(n>=slots(a)*5&&n<phraseBase)write(slotsId,n/5+1);
         return n;
@@ -414,7 +343,7 @@ struct Workshop {
         auto layout=keyboardLayout();
         if(!layout.limit)return false;
         grabX=x;grabY=y;grabOffset=layout.offset;
-        if(ui::keyboardScroll.contains(x,y)){
+        if(ui::rail.contains(x,y)){
             pianoDrag=scrollbar;
             auto r=layout.thumb();
             if(!r.contains(x,y)){
@@ -428,10 +357,7 @@ struct Workshop {
         if(pianoDrag==idle)return false;
         int dx=x-grabX;
         if(pianoDrag==pressed&&std::abs(dx)>=5)pianoDrag=panning;
-        auto layout=keyboardLayout();
-        if(pianoDrag==scrollbar&&layout.limit)
-            dx=-int(std::lround(double(dx)*layout.limit/(ui::keyboardScroll.w-layout.thumb().w)));
-        if(pianoDrag!=pressed)pianoOffset=std::clamp(grabOffset-dx,0,layout.limit);
+        if(pianoDrag!=pressed)pianoOffset=keyboardLayout().drag(grabOffset,dx,pianoDrag==scrollbar);
         return true;
     }
     template<class Write>int endPianoDrag(int x,int y,Write write){
@@ -445,7 +371,7 @@ struct Workshop {
         if(!ui::keyboard.contains(x,y)||picking)return false;
         auto layout=keyboardLayout();
         if(!layout.limit)return false;
-        pianoOffset=std::clamp(layout.offset-int(std::lround(steps*Piano::unit*2)),0,layout.limit);
+        pianoOffset=layout.wheel(steps);
         return true;
     }
     // A switch writes the existing automatable amount. Only its recall

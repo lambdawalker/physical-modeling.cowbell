@@ -8,11 +8,11 @@ A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, p
 
 ## Editing controls
 
-The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4.
+The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Click the articulation name to hear the selected slot.
 
 Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. The small switch bypasses and restores the depth. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
 
 ## Install
 
