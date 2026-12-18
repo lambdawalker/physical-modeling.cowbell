@@ -26,10 +26,12 @@ int main(){
         auto color=[&](int x,int y){return display.screen[display.pixel(y)][display.pixel(x)];};
         assert(color(ui::tab(0).x+10,ui::tab(0).cy())==ui::teal);
         for(int j=0;j<7;j++){
-            auto field=controls[rows[j]];
-            int x=ui::valueTrack.pixel((field.start-field.low)/(field.high-field.low));
-            int y=ui::playY[j];
-            assert(color(x,y)==ui::amber);
+            auto knob=ui::playDial(j).knob;
+            int x=knob.cx(),y=knob.cy();
+            bool amber=false;
+            for(int u=knob.x;u<knob.x+knob.w;++u)
+                for(int v=knob.y;v<knob.y+knob.h;++v)amber|=color(u,v)==ui::amber;
+            assert(amber);
             int px=size.x()+display.pixel(x),py=size.y()+display.pixel(y);
             assert(w.at(size.localX(px),size.localY(py))==rows[j]);
         }

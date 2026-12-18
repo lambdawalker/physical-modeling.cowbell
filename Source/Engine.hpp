@@ -190,10 +190,13 @@ struct Voice {
             }
         }
         energy=velocity*velocity*p[37]*.01;
-        const double amount=note==60?0.:p[7]*.01;
-        // Slow hand drift plus a smaller independent placement error.
+        auto vary=[&](int field,int depth,double draw){
+            const auto& k=controls[field];
+            return pm::dsp::varied(p[field],k.low,k.high,note==60?0.:p[depth],draw);
+        };
+        // Preserve the correlation between adjacent placements.
         if(note!=60) drift=.68*drift+.32*noise();
-        double position=p[3]*.01+amount*(.16*drift+.10*noise());
+        double position=.01*vary(3,7,.62*drift+.38*noise());
         position+=memory*g[5]*.005+((repeat&1)?-1:1)*g[4]*.0012;
         // Blend each alternating stroke toward its preceding placement error.
         double& bias=remembered[repeat&1];
@@ -201,16 +204,16 @@ struct Voice {
         position=std::clamp(position,0.,1.);
         if(!secondary&&note!=60)bias=position-p[3]*.01;
 
-        const double angle=(p[9]+p[13]*.14*noise())*pi/180.;
+        const double angle=vary(9,13,noise())*pi/180.;
         // Consume independent random draws even when a depth is zero.
-        double hardness=std::clamp(p[2]*.01+p[12]*.002*noise(),0.,1.);
+        double hardness=.01*vary(2,12,noise());
         constexpr double hardnessScale[]={1,.49,1.24,.19};
         hardness=std::min(1.,hardness*hardnessScale[int(p[18])]*(1-.004*p[22]));
-        double hitDb=p[15]*.06*noise();
+        double hitDb=vary(4,15,noise())-p[4];
         if(note!=60){
-            double pitch=std::exp2(p[10]*.35*noise()/1200.);
-            double duration=1+p[11]*.004*noise();
-            gripOffset=p[14]*.0025*noise();
+            double pitch=vary(0,10,noise())/p[0];
+            double duration=vary(1,11,noise())/p[1];
+            gripOffset=(vary(8,14,noise())-p[8])*.01;
             if(tuneScale!=pitch||timeScale!=duration){
                 tuneScale=pitch;timeScale=duration;
                 prevRate=0;
@@ -230,7 +233,7 @@ struct Voice {
         }
         double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
         response=unsigned(hardness*255+.5)|(unsigned(grip*255+.5)<<8)|
-            (unsigned((hitDb+6)*20+.5)<<16);
+            (unsigned(128+std::lround(hitDb*127/54))<<16);
         ring=unsigned(p[0]*tuneScale+.5)|(unsigned(p[1]*timeScale*1000+.5)<<10);
         damp(note,rate);
         // Pack the actual contact position and angle into the hidden UI meter.
@@ -372,6 +375,7 @@ struct Engine {
             auto mapping=performanceCCs[j];
             if(mapping.number!=cc)continue;
             int id=baseFor(channel)+mapping.field;
+            for(int i=mapStart;i<cpuMeter;++i)if(learnTarget(int(a[i]))==id)return;
             auto c=controls[mapping.field];
             float next=c.low+(c.high-c.low)*value/127.f;
             if(mapping.field==8)voices[channel].moveGrip(next);

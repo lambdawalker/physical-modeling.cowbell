@@ -39,6 +39,10 @@ int main(){
     MidiEvent learned{0,3,{176,20,127}};
     e.run(nullptr,out,512,&learned,1);
     assert(e.a[9]==55&&e.a[3]==27);
+    // Reassigning angle must also silence the original CC for that target.
+    MidiEvent former{0,3,{176,21,0}};
+    e.run(nullptr,out,512,&former,1);
+    assert(e.a[9]==55);
     // An assigned pan CC at sample 100 must affect the very next hit.
     e.activate();
     e.setParameterValue(mapStart,(1+31)*128+12);

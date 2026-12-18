@@ -1,5 +1,22 @@
 Foundry 3.4.0   /   Campana
 
+The top bar shows the full preset name and an abbreviation on each numbered
+slot. Use the wheel over the slots or click the arrows at the ends to reach
+all 13. The piano shows note names and octaves alongside the typing
+shortcuts. MIDI note 60 is C4.
+
+Drag a knob up or down. Click its number once to type in the displayed unit.
+Press Enter to apply or Esc to cancel. A dim CC -- is unassigned. Click any
+CC badge, type a controller number from 0 to 119 and press Enter. Press
+Delete while editing a badge to clear its override and restore any available
+factory mapping.
+
+The teal knob varies the adjacent value on each hit. A depth of 25% allows a
+change of up to a quarter of the full range in either direction. On a 0-100
+scale, 60 can become 35-85 and 95 can become 70-100. At 0% the value stays
+fixed. At 100% the whole range is available. The small switch bypasses and
+restores the depth.
+
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
 
@@ -20,11 +37,11 @@ Resize the window by dragging its border. Vibration switches shell motion on
 or off independently of the 3D view and the audio.
 The amber ring marks contact. Vibration also controls the traveling ripples.
 
-On Play, adjust the amber sliders to set the sound. The teal sliders set how much
-each value varies from strike to strike. Click the switch above a teal slider to
+On Play, adjust the amber knobs to set the sound. The teal knobs set how much
+each value varies from strike to strike. Click the switch beside a teal knob to
 set it to zero. Click again to recall the amount you switched off for this bell,
 or start at 35% if you haven't used the switch yet. Reloading a kit or closing
-the editor clears this memory. Kits save the current slider values.
+the editor clears this memory. Kits save the current knob values.
 Grip shortens the ring.
 Mallet angle changes the direction and duration of contact.
 
@@ -92,8 +109,8 @@ software depth buffer for the standalone viewport.
 Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
 ## Hand Bloom and edge strikes
 
-The Articulation slider beside the piano selects one of seven gestures for
-the current bell. Drag the slider, click a stop or step with the arrows.
+The Articulation knob beside the piano selects one of seven gestures for
+the current bell. Turn the knob, type the index or step with the arrows.
 It shares the Gesture setting on Hand Bloom, Edge and Contact and follows CC26.
 
 Select Bell 1. Move Articulation to Hand Bloom and open Hand Bloom in the
@@ -109,8 +126,8 @@ Hand Bloom relaxes grip and the contact mute while the existing shell rings.
 It cannot restore lost energy. Grip (CC1) is the initial pressure. Moving it
 during a release takes over smoothly. Set the opening time, delay, remaining
 pressure and curve on Hand Bloom. Finger contact area adjusts absorption.
-Release variation changes duration independently on each strike, by up to
-half of the set value. Finger release on Mount still describes the support.
+Release variation uses the full 1–1000 ms range on each strike.
+Finger release on Mount still describes the support.
 
 On Edge, adjust proximity from the normal stroke to the lip. Compare Q with
 Direct edge and Glancing edge. Use speed, angle, radius, wear, local stiffness
@@ -141,7 +158,7 @@ The example MIDI file uses the default controls and note layout on Bell 1.
 
 ## Workshop
 
-Open Library, select Factory salsa kit, then go to Groove and click Clock once for Internal playback. Set it to Stopped to finish. In the VST3, Host follows the DAW transport and tempo when beat information is available. Internal uses the tempo slider even when the DAW is stopped. The standalone uses its internal clock.
+Open Library, select Factory salsa kit, then go to Groove and click Clock once for Internal playback. Set it to Stopped to finish. In the VST3, Host follows the DAW transport and tempo when beat information is available. Internal uses the tempo knob even when the DAW is stopped. The standalone uses its internal clock.
 
 The bells tilt 45 degrees toward the player from the top mounting posts. The microphone arms follow their openings. The 3D kit follows the header from left to right. Click a bell to select and play it. Right-click for a muted hit. The amber collar marks the selected bell. Focus bell gives a close-up and Show kit returns to the stand.
 
@@ -152,8 +169,8 @@ Use the numbered buttons along the top to select a bell for editing and playing.
 - Mallet combines wood, rubber, nylon or felt with mass, diameter, hardness and wear. Rebound adds a weaker delayed strike. Set it to zero for one clean contact.
 - Player applies to the kit. Each bell keeps its own stroke history. Try repeating Q at 0% and 100% Alternation. The second setting alternates a strong stroke near the mouth with a lighter stroke farther back, even after pauses. Chokes and rebounds leave the order alone.
 - Hand drift moves the aim slowly. Muscle memory keeps each stroke closer to its previous placement on the same side. Raise Position variation or Hand drift to hear it. Momentum adds force to quick repeats within 550 ms. Accents bring out differences in MIDI velocity. Fatigue builds over 32 strokes and resets after a 650 ms pause.
-- Microtiming delays sequenced strokes by up to the selected number of milliseconds. It leaves live input alone. Precise disables timing variation on the step sequencer. The six phrase keys keep their own patterns and use the Microtiming slider.
-- Mix adjusts the selected bell's trim, pan, mic distance, angle, width and mute. Each microphone sits below and in front of its bell. At zero degrees it points at the mouth. Mic angle turns the capsule off axis. Distance is compressed visually to keep the kit in view. Master controls the full kit. Groove's Sympathy slider lets strikes excite nearby modes of the other bells. Groove patterns repeat every two bars of 4/4. Use Arrange > Auto fill for variations every 4, 8 or 16 bars. Solo patterns target numbered positions. Ensemble uses all enabled bells, repeating the four parts across banks.
+- Microtiming delays sequenced strokes by up to the selected number of milliseconds. It leaves live input alone. Precise disables timing variation on the step sequencer. The six phrase keys keep their own patterns and use the Microtiming knob.
+- Mix adjusts the selected bell's trim, pan, mic distance, angle, width and mute. Each microphone sits below and in front of its bell. At zero degrees it points at the mouth. Mic angle turns the capsule off axis. Distance is compressed visually to keep the kit in view. Master controls the full kit. Groove's Sympathy knob lets strikes excite nearby modes of the other bells. Groove patterns repeat every two bars of 4/4. Use Arrange > Auto fill for variations every 4, 8 or 16 bars. Solo patterns target numbered positions. Ensemble uses all enabled bells, repeating the four parts across banks.
 - The waveform icon beside the cube toggles vibration. Amber means enabled. Click the third viewport icon to cycle through Natural (eye), Impact (burst), Resonance (rings) and Slow motion (clock). Hover to see the current mode name. Resonance colors the surface using four groups of simulated mode energies. The spatial map and slow motion are illustrations. Slow motion leaves audio timing unchanged. Switch 3D off to reduce rendering work.
 
 ### Kits and recording calibration

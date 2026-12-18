@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include <vector>
 #ifdef FOUNDRY_PORTABLE_UI
 #include "Art.hpp"
@@ -7,6 +8,8 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
 #include "vendor/bgfx/3rdparty/stb/stb_truetype.h"
+// Define pm::ui beside the shared controls, before entering the DPF namespace.
+#include "vendor/pulso/common/include/pm/ui/software_surface.inc"
 #else
 #include "Scene.hpp"
 #endif
@@ -52,6 +55,10 @@ struct CairoPainter final : ui::Painter {
         color(rgb);cairo_set_line_width(c,weight);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
         cairo_move_to(c,x,y);cairo_line_to(c,x2,y2);cairo_stroke(c);
     }
+    void arc(int x,int y,int r,double from,double to,unsigned rgb,double weight) override {
+        color(rgb);cairo_set_line_width(c,weight);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
+        cairo_new_sub_path(c);cairo_arc(c,x,y,r,from,to);cairo_stroke(c);
+    }
     void font(ui::Type type){
         cairo_select_font_face(c,type==ui::mono?"DejaVu Sans Mono":"DejaVu Sans",CAIRO_FONT_SLANT_NORMAL,
                                type==ui::regular?CAIRO_FONT_WEIGHT_NORMAL:CAIRO_FONT_WEIGHT_BOLD);
@@ -89,7 +96,7 @@ class Editor final : public UI {
     Renderer::Surface viewport;
 #endif
     Clock::time_point start{},lastFrame{};
-    int active=-1,slider=-1,downX=0,downY=0;
+    int active=-1,knob=-1,downX=0,downY=0;
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
@@ -110,7 +117,7 @@ class Editor final : public UI {
         }
         i=fieldOf(i);
         if(i==39){if(wk.view==2&&threeD){dirty=true;repaint();}return;}
-        if(i==16){pose.response(unsigned(v));return;}
+        if(i==16){foundry::applyResponse(pose,unsigned(v));return;}
         if(i==17){pose.ring(unsigned(v));return;}
         if(i==6){
             dirty=true;repaint();
@@ -118,7 +125,7 @@ class Editor final : public UI {
             int code=int(std::lround(v));
             if(code && ((code>>7)&7)<5){
                 animate((code>>7)&7,code&127);
-                if(values[16])pose.response(unsigned(values[16]));
+                if(values[16])foundry::applyResponse(pose,unsigned(values[16]));
                 if(values[17])pose.ring(unsigned(values[17]));
                 pose.contact(code);
             }
@@ -154,8 +161,27 @@ class Editor final : public UI {
         wk.bell=note/5;wk.clampSelection();values=wk.values();
         active=-1;preview();play(note%5);
     }
+    void commit(int i,float v){
+        v=clean(i,v);
+        if(wk.a[i]==v)return;
+        wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
+        preview();
+    }
     bool held[71]{};
+    void uiFocus(bool focus,CrossingMode) override {
+        if(focus)return;
+        if(knob>=0)editParameter(knob,false);
+        if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
+        knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        std::fill_n(held,std::size(held),false);
+        wk.input.cancel();dirty=true;
+    }
     bool onKeyboard(const KeyboardEvent& e) override {
+        if(wk.input.active()&&e.press){
+            if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
+            wk.type(pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),[this](int i,float v){commit(i,v);});
+            dirty=true;repaint();return true;
+        }
         int note=wk.letter(e.key);
         if(note<0)return false;
         if(e.press&&(e.mod&(kModifierControl|kModifierAlt|kModifierSuper)))return false;
@@ -185,9 +211,9 @@ class Editor final : public UI {
         if(threeD&&wk.moving())dirty=true;
         if(dirty||wk.fading)repaint();
     }
-    void change(double x){
-        float v=wk.slider(slider,x);
-        wk.a[slider]=v;preview();setParameterValue(slider,v);repaint();
+    void change(int y){
+        float v=wk.turned(knob,y);
+        wk.a[knob]=v;preview();setParameterValue(knob,v);repaint();
     }
     // Pick the nearest projected triangle.
     int pick(int x,int y){
@@ -209,10 +235,7 @@ class Editor final : public UI {
     }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
-        auto write=[&](int i,float v){
-            if(wk.a[i]==v)return;
-            wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
-        };
+        auto write=[&](int i,float v){commit(i,v);};
         if(!e.press){
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
@@ -223,7 +246,7 @@ class Editor final : public UI {
                 for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
                 wk.micDrag=-1;return true;
             }
-            if(slider>=0){editParameter(slider,false);slider=-1;}
+            if(knob>=0){editParameter(knob,false);knob=-1;}
             if(dragging&&!rotated&&ui::stage.contains(x,y)){
                 int hit=pick(x,y);
                 if(hit>=0&&hit<phraseBase){
@@ -242,7 +265,7 @@ class Editor final : public UI {
         if(wk.beginPianoDrag(x,y)){repaint();return true;}
         if(int note=wk.pressPiano(x,y,write);note>=0){playKey(note);return true;}
         if(int target=wk.at(x,y);target>=0){
-            slider=target;editParameter(slider,true);change(x);return true;
+            knob=wk.beginTurn(target,y);editParameter(knob,true);return true;
         }
         if(ui::vibration.contains(x,y)){
             pose.vibrate=!pose.vibrate;
@@ -286,7 +309,7 @@ class Editor final : public UI {
         }
         if(wk.movePiano(x)){repaint();return true;}
         if(wk.hover(x,y))repaint();
-        if(slider>=0){change(x);return true;}
+        if(knob>=0){change(y);return true;}
         if(!dragging)return false;
         if(!rotated&&abs(x-downX)+abs(y-downY)<4)return true;
         rotated=true;
@@ -325,7 +348,7 @@ class Editor final : public UI {
         if(canvas.w<2||canvas.h<2)return;
         cairo_save(c);
         CairoPainter g(c);
-        g.color(ui::background);cairo_paint(c);
+        g.color(ui::backgroundColor);cairo_paint(c);
         cairo_translate(c,canvas.x(),canvas.y());
         cairo_scale(c,canvas.scale(),canvas.scale());
         wk.background(g,active,threeD);

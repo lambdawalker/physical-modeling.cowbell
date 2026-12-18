@@ -9,15 +9,7 @@ char midiPath[2200]{};
 template<class Write>void receive(int packed,Write write){
     int cc=(packed/128)%128;
     if(cc>=120)return;
-    if(learn>=0){
-        int slot=-1;
-        for(int i=mapStart;i<cpuMeter;i++){
-            if(learnTarget(int(a[i]))==learn){slot=i;break;}
-            if(!a[i]&&slot<0)slot=i;
-        }
-        if(slot<0)slot=mapStart+(nextMap++%16);
-        write(slot,(learnKey(learn)+1)*128+cc);learn=-1;message="Controller assigned";
-    }
+    if(learn>=0)assign(learn,cc,write);
     for(int i=mapStart;i<cpuMeter;i++){
         int j=learnTarget(int(a[i]));
         if(j>=0&&int(a[i])%128==cc){
@@ -111,12 +103,10 @@ template<class Write>bool studioClick(int x,int y,Write write){
         else if(previousCell==cell)write(id,0);
         return true;
     }
-    if(stroke.contains(x,y)||velocity.contains(x,y)||timing.contains(x,y)){
+    if(stroke.contains(x,y)){
         auto s=Stroke::decode(int(a[grid(cell)]));
         if(!s.velocity)s.velocity=100;
-        if(stroke.contains(x,y))s.art=(s.art+1)%5;
-        else if(velocity.contains(x,y))s.velocity=std::max(1,(x-velocity.x)*127/(velocity.w-1));
-        else s.ms=(x-timing.x)*80/(timing.w-1)-40;
+        s.art=(s.art+1)%5;
         write(grid(cell),s.pack());
     }
     for(int j=0;j<8;j++)if(chain(j).contains(x,y)){
@@ -168,10 +158,10 @@ void studioDraw(ui::Painter& g)const{
     }
     auto s=Stroke::decode(int(a[grid(cell)]));
     g.button(stroke,strokes[s.art]);
-    snprintf(str,sizeof str,"Vel %d",s.velocity);g.button(velocity,str);
-    snprintf(str,sizeof str,"%+d ms",s.ms);g.button(timing,str);
-    g.fill({velocity.x,velocity.y+velocity.h-3,s.velocity*velocity.w/127,3},teal,1);
-    g.fill({timing.x,timing.y+timing.h-3,(s.ms+40)*timing.w/80,3},amber,1);
+    g.center({velocity.x,268,velocity.w,17},"Velocity",sand);
+    g.center({timing.x,268,timing.w,17},"Timing",sand);
+    stepDial(velocity).paint(g,input,total,s.velocity,1,127,{});
+    stepDial(timing).paint(g,input,total+1,s.ms,-40,40,{"ms"});
     g.text(672,348,"CHAIN    /    2 bars per section",sand);
     for(int i=0;i<8;i++)g.button(chain(i),sectionNames[int(a[chainStart+i])],i<a[chainLength]);
     g.button(copyPreset,"Copy preset");g.button(play,a[162]?"Stop":"Start",a[162]);
