@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoPlugin.hpp"
 #include "Engine.hpp"
+#include "MidiOrder.hpp"
 #include <cstdio>
 START_NAMESPACE_DISTRHO
 class Foundry final : public Plugin {
     Engine engine;
+    MidiOrder<MidiEvent> midi;
 public:
     Foundry():Plugin(total,0,0){}
     const char* getLabel() const override {return "Foundry";}
@@ -71,7 +73,7 @@ public:
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         auto& pos=getTimePosition();auto& b=pos.bbt;
         bool valid=b.valid&&b.ticksPerBeat>0;
-        engine.run(in,out,n,events,count,getSampleRate(),valid?b.beatsPerMinute:0,
+        engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
             valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==28);
         for(int b=0;b<maxSlots;b++)for(unsigned mask=engine.gestureChanges[b];mask;mask&=mask-1){
             int id=gestureId(b,std::countr_zero(mask));

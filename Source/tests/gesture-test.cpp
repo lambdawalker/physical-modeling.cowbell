@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "voice.inc"
+#include "MidiOrder.hpp"
 #include <cassert>
 #include <cstdio>
 #include <memory>
@@ -35,6 +36,17 @@ static double power(const Sound& a,int from,int to){
     return p;
 }
 int main(){
+    // VST3 can merge separate queues out of order and deliver CCs after
+    // a note at the same sample. Keep repeated CCs in their original order.
+    MidiOrder<MidiEvent> order;
+    MidiEvent merged[]={hit(0,63),hit(213,64),cc(0,1,114),cc(0,26,30),cc(0,26,90)};
+    const auto* sorted=order.prepare(merged,5);
+    assert(sorted[0].data[1]==1&&sorted[1].data[2]==30&&sorted[2].data[2]==90);
+    assert(sorted[3].data[1]==63&&sorted[4].frame==213);
+    assert(order.prepare(sorted,5)==sorted);
+    auto host=make(),direct=make(HandBloom);
+    direct->setParameterValue(8,100*114/127.f);
+    assert(play(*host,{sorted,sorted+5},500)==play(*direct,{hit(0,63),hit(213,64)},500));
     // All assignments fit the pre-existing normalized 17-bit mapping range.
     for(int i=gestureStart;i<total;i++)assert(learnTarget((learnKey(i)+1)*128+26)==i);
     auto e=make();
