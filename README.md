@@ -8,15 +8,21 @@ A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, p
 
 ## Install
 
-Get an installer from Releases. Before the first tagged release, open the latest successful build under Builds and download its artifacts while signed in to GitHub.
+Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **FoundryMulti.vst3**. Choose the folder your DAW scans, then rescan after installation. The standalone application has a separate location.
 
-| Platform | Installer | Contents |
+| Platform | Installer | Default VST3 folder |
 | --- | --- | --- |
-| Windows x64 | `*-Setup.exe` | Standalone, current-user Start menu entry and uninstaller |
-| Debian / Ubuntu amd64 | `*.deb` | Standalone, desktop entry and two VST3 instruments under `/usr/lib/vst3` |
-| macOS 11+ Intel and Apple silicon | `*.pkg` | Universal standalone in Applications |
+| Windows x64 | `*-Setup.exe` | `%LOCALAPPDATA%\Programs\Common\VST3` |
+| Debian / Ubuntu amd64 | `*.deb` | `/usr/lib/vst3` |
+| macOS 11+ Intel and Apple silicon | `*.dmg` | `~/Library/Audio/Plug-Ins/VST3` |
 
-Portable builds are also available. Extract the complete archive. The Windows and macOS installers are unsigned. The Mac app is ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. Choose the stereo edition unless you want separate mixer buses.
+Get an installer from Releases. For a newer untagged build, sign in to GitHub and download `foundry-packages` or `foundry-macos-installer` from the successful build run. Extract the artifact ZIP before opening the installer.
+
+- **Windows** — Click Browse to choose a writable directory. Silent setup accepts `/S /VST3DIR="D:\Audio\VST3"`. Remove Foundry through Installed apps.
+- **Linux** — Run `sudo apt install ./Foundry-3.1.5-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
+- **macOS** — Open the disk image and run **Install Foundry**. Click **Choose Folder** to change the destination. The standalone app goes in `~/Applications`. To uninstall, remove Foundry.app and the two Foundry VST3 bundles.
+
+Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. The portable standalone archives need no plug-ins.
 
 ## First notes
 
@@ -33,7 +39,7 @@ cd physical-modeling.cowbell
 
 On Ubuntu 24.04 x86-64, install the packages listed in [the build job](.github/workflows/release.yml) and put `uv` on PATH. To build only the Linux VST3 instruments use `make -C Source -j2 vst3` and `make -C Source -j2 MULTI=1 vst3`. Both bundles land in `bin/`.
 
-For all platforms, start with an empty dependency directory. The Linux build uses Zig for Windows and both macOS architectures.
+For all platforms, start with an empty dependency directory. The Linux build uses Zig for the standalone cross-builds and MinGW-w64 for the Windows VST3s.
 
 ```sh
 export DEPS="$(mktemp -d)"
@@ -43,7 +49,7 @@ scripts/build.sh
 packaging/linux-windows.sh
 ```
 
-The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 78 controls and measures alternating strikes on all 15 profiles. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, transfer the generated universal ZIP in `dist/` to the same directory in a macOS checkout and run `packaging/macos.sh`.
+The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 78 controls and measures alternating strikes on all 15 profiles. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
 
 ## Repository
 
