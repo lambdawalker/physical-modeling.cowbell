@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foundry · Cowbell instrument and player guide</title>
+<meta name="description" content="Play a physically modeled cowbell rack. Listen to the bells, install Foundry, learn the keyboard and route your MIDI controllers.">
+<link rel="stylesheet" href="style.css">
+<script defer src="guide.js"></script>
+</head>
+<body>
+<header><nav><a class="logo" href="#top"><svg aria-hidden="true" width="33" height="32" viewBox="0 0 33 32"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M3 24 9 8h13l7 16M16 8a4 4 0 1 0-6 0M3 24q12-7 26 0-13 9-26 0Z"/></svg> FOUNDRY</a>
+<div><a href="#install">Install</a><a href="#play">Play</a><a href="#midi">MIDI</a><a href="https://github.com/lambdawalker/physical-modeling.cowbell">GitHub ↗</a></div></nav></header>
+<main id="top">
+<section class="hero"><div>
+<strong>PLAYER GUIDE &nbsp; / &nbsp; V@VERSION@</strong>
+<h1>One rack.<br><em>Thirteen bells.</em></h1>
+<p>Shape the ring of a steel campana, a glass bell or a maple shell. Foundry models each strike in real time, from the first contact of the stick to the moment you close your hand.</p>
+<a class="cta" href="#install">Get Foundry ↓</a><a class="link" href="#play">First notes →</a>
+</div><a class="shot" href="Viewport.png"><img src="Viewport.png" width="960" height="580" alt="Foundry showing four bells, microphones, strike controls, and the piano keyboard"></a>
+</section>
+<section class="listen" aria-label="Audio demonstrations">
+<div><strong>LISTEN</strong><h2 id="track">Salsa ensemble</h2></div>
+<div class="tracks"><button data-src="Ensemble.wav" aria-pressed="true">Salsa ensemble</button><button data-src="LP-ES-15-groove.wav" aria-pressed="false">Barrio groove</button><button data-src="Materials.wav" aria-pressed="false">Eight materials</button></div>
+<audio id="player" aria-label="Foundry demo" controls preload="none" src="Ensemble.wav"></audio>
+</section>
+<section id="install" class="guide">
+<div><strong>01 / SETUP</strong><h2>Install Foundry</h2><a class="cta" href="https://github.com/lambdawalker/physical-modeling.cowbell/releases">View releases ↗</a></div>
+<div>
+<p>Choose an installer for your operating system. For an untagged build, sign in to GitHub, open the latest successful <a href="https://github.com/lambdawalker/physical-modeling.cowbell/actions/workflows/release.yml">build run</a> and download its artifacts. Extract the artifact ZIP first.</p>
+<div class="platforms" role="group" aria-label="Operating system"><button data-os="win" aria-pressed="true">Windows</button><button data-os="linux" aria-pressed="false">Linux</button><button data-os="mac" aria-pressed="false">macOS</button></div>
+<article id="win"><h3>Windows x64</h3><p>Open <code>Foundry-@VERSION@-Windows-x64-Setup.exe</code>. The installer adds Foundry to your Start menu for the current account. Remove it through Installed apps. For the portable edition, keep SDL2.dll beside Foundry.exe.</p><p>Windows Setup is unsigned. Verify the package source and checksum before running it.</p></article>
+<article id="linux" hidden><h3>Debian and Ubuntu · amd64</h3><p>From the download directory run</p><pre>sudo apt install ./Foundry-@VERSION@-Linux-amd64.deb</pre><p>Open Foundry from the application menu or run <code>foundry</code>. Rescan <code>/usr/lib/vst3</code> in your DAW. For a user-only installation, extract the two VST3 bundles into <code>~/.vst3</code> instead. The plug-ins require SSE4.2.</p><p>To uninstall the system package run <code>sudo apt remove foundry-cowbell</code>.</p></article>
+<article id="mac" hidden><h3>macOS 11 or newer · Apple silicon and Intel</h3><p>Open <code>Foundry-@VERSION@-macOS-universal.pkg</code> from the macOS installer artifact. Follow Installer, then launch Foundry in Applications. To remove it, move Foundry.app to the Trash.</p><p>The app is ad hoc signed. The installer is unsigned and unnotarized, so macOS may block it. Check the source and checksum before opening it.</p></article>
+<p class="note">Standalone apps run on all three platforms. The VST3 plug-ins are currently available for Linux only.</p>
+</div></section>
+<section id="play" class="guide">
+<div><strong>02 / PERFORMANCE</strong><h2>First notes</h2><a href="Salsa-phrases.mid" download>Download the six phrases ↓</a></div>
+<div><p>Select Bell 1. Press <kbd>Q</kbd> to hear an open mouth strike, then <kbd>T</kbd> to stop it. Try <kbd>W</kbd> for a short body tap. Press <kbd>N</kbd> to hear two bells play together for two bars.</p>
+<h3>Five strokes per bell</h3>
+<div class="table"><table><thead><tr><th>Bell</th><th>Keys</th><th>MIDI notes</th></tr></thead><tbody>
+<tr><td>1</td><td>Q W E R T</td><td>60–64</td></tr>
+<tr><td>2</td><td>Y U I O P</td><td>65–69</td></tr>
+<tr><td>3</td><td>A S D F G</td><td>70–74</td></tr>
+<tr><td>4</td><td>H J K L Z</td><td>75–79</td></tr></tbody></table></div>
+<p>Each row plays open mouth, muted body, open body, muted mouth and choke, in order. Click a dim number to extend the rack. Selecting Bell 5, 9 or 13 moves the keyboard to the next group. Use the profile arrows to choose a shell for the selected bell.</p>
+<h3>Two-bar patterns</h3>
+<table><thead><tr><th>Part</th><th>2–3 clave</th><th>3–2 clave</th></tr></thead><tbody>
+<tr><td>Campana</td><td>X · 54</td><td>C · 55</td></tr>
+<tr><td>Mambo</td><td>V · 56</td><td>B · 57</td></tr>
+<tr><td>Both</td><td>N · 58</td><td>M · 59</td></tr></tbody></table>
+<p>For your own phrase, choose a preset in Groove. Open More → Steps → Copy preset. This replaces the edited grid. Click a cell to edit its stroke, velocity and timing. Start playback or export a MIDI file.</p></div></section>
+<section id="midi" class="guide"><div><strong>03 / EXPRESSION</strong><h2>MIDI &amp; sound</h2><a href="PLAY.txt">Full control reference ↗</a></div>
+<div><p>Send controllers on MIDI channel 1 for Bell 1 through channel 13 for Bell 13. The Play panel shows the channel and default assignments. Each controller accepts values from 0 to 127.</p>
+<table><thead><tr><th>Controller</th><th>Parameter</th><th>Range</th></tr></thead><tbody>
+<tr><td>CC 20</td><td>Strike position</td><td>0–100%</td></tr><tr><td>CC 21</td><td>Mallet angle</td><td>0–55°</td></tr><tr><td>CC 1</td><td>Grip</td><td>0–100%</td></tr></tbody></table>
+<p>Position and angle affect the next strike. Move grip while a bell rings to damp its tail. MIDI Learn assignments take priority over the defaults. Clear assignments under More → System to restore them.</p>
+<details><summary>How do I route separate tracks?</summary><p>Load Foundry Multi. Stereo pairs 1–4 carry Bells 1–4. Pair 5 is the room return, and pairs 6–14 carry Bells 5–13. If you only hear Bell 1, enable the extra buses or use the stereo Foundry instrument.</p></details>
+<details><summary>Where are kits and MIDI exports saved?</summary><p>Open Library, choose a slot and save. Look in <code>~/.foundry</code> on Linux and macOS or <code>%USERPROFILE%\.foundry</code> on Windows. Saving to the same slot replaces the previous file.</p></details>
+<details><summary>How can I reduce graphics load?</summary><p>Click the cube above the rack to switch to two strike pads. Use the waveform button to disable visible vibration. Both switches leave the audio model running.</p></details>
+</div></section>
+</main><footer>Foundry · Independent physical modeling instrument <a href="#top">Back to top ↑</a></footer>
+</body></html>
