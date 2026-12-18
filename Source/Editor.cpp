@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+// Panel.hpp is included inside DPF below. Declare the shared pm namespaces globally.
+#include "vendor/pulso/common/include/pm/midi/file.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include <vector>
 #ifdef FOUNDRY_PORTABLE_UI
