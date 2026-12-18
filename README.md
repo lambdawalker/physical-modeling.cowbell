@@ -19,14 +19,18 @@ Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **Fou
 Get an installer from Releases. For a newer untagged build, sign in to GitHub and download `foundry-packages` or `foundry-macos-installer` from the successful build run. Extract the artifact ZIP before opening the installer.
 
 - **Windows** — Click Browse to choose a writable directory. Silent setup accepts `/S /VST3DIR="D:\Audio\VST3"`. Remove Foundry through Installed apps.
-- **Linux** — Run `sudo apt install ./Foundry-3.1.5-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
+- **Linux** — Run `sudo apt install ./Foundry-3.2.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
 - **macOS** — Open the disk image and run **Install Foundry**. Click **Choose Folder** to change the destination. The standalone app goes in `~/Applications`. To uninstall, remove Foundry.app and the two Foundry VST3 bundles.
 
 Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. The portable standalone archives need no plug-ins.
 
 ## First notes
 
-Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then use the arrows around the profile name to change its sound. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
+Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
+
+### Listen to the new bells
+
+[Hear all 20 new profiles](Demos/Reference-bells.wav) in menu order. Each pair starts with an open mouth strike and ends with an open body tap. Try **LP ES-13 Claro** for a short, bright handheld sound, **Herch 9″** for a deep ring, or **La Rosa 4″** for a high accent. See [measurements and demo timings](docs/reference-bells.md) for the fitting method and its limits.
 
 ## Build from source
 
@@ -49,7 +53,7 @@ scripts/build.sh
 packaging/linux-windows.sh
 ```
 
-The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 78 controls and measures alternating strikes on all 15 profiles. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
+The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 78 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
 
 ## Repository
 
