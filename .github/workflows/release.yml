@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   packages:
-    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@868668d13d9bdc2de3b93136d4ed18029ac9e2aa
+    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@03bd7de9ac14ba9231231f92912f09c51ebe1a3c
     with:
       product: Foundry
       slug: foundry

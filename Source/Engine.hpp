@@ -13,7 +13,7 @@ constexpr int modeOrder[]={1,2,2,3,4,3,5,4,6,5,7,6,8,9,10,11};
 #include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
 using pm::dsp::Resonator;
 using pm::dsp::ContactBand;
-#include "Gestures.hpp"
+#include "vendor/pulso/common/include/pm/dsp/rack_gestures.inc"
 struct Voice {
     Opening opening;
     LipContact edge;
