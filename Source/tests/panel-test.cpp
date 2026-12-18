@@ -17,9 +17,9 @@ static void checkPiano(){
         w.keyHeight=height;
         w.pianoOffset=0;
         auto layout=w.keyboardLayout();
-        assert(layout.keys[6].rect.w==30&&layout.keys[7].rect.w==16);
-        assert((layout.limit>0)==(count>=8));
-        assert(!w.beginPianoDrag(64,710));
+        assert(layout.keys[6].rect.w==33&&layout.keys[7].rect.w==16);
+        assert((layout.limit>0)==(count>=10));
+        assert(!w.beginPianoDrag(12,710));
         for(int j=0;j<layout.count;j++){
             auto k=layout.keys[j];
             int y=k.rect.y+k.rect.h-9;
@@ -33,7 +33,7 @@ static void checkPiano(){
         }
         assert(w.pianoAt(ui::keys.x-1,ui::keys.y)==-1);
         assert(w.pianoAt(ui::keys.x,ui::keys.y+height)==-1);
-        assert(w.pianoAt(60,710)==-1);
+        assert(w.pianoAt(60,710)>=0);
         if(layout.limit){
             // Begin on the far right (including unassigned keys), then
             // return from a phrase key without sounding either endpoint.
@@ -66,20 +66,43 @@ static void checkPiano(){
         }
         for(int page=0;page<=16;page++){
             w.page=page;
-            for(int mode=0;mode<=6;mode++){
-                int x=ui::articulationTrack.pixel(mode/6.);
-                assert(!w.click(x,730,true,write));
-                int id=w.at(x,730);
-                assert(id==gestureId(b)&&w.slider(id,x)==mode);
+            // The old step buttons and slider are now ordinary keys.
+            for(int x:{43,100,245})for(int y:{690,720}){
+                assert(!w.click(x,y,true,write)&&w.at(x,y)==-1);
+                assert(w.pianoAt(x,y)>=0);
             }
         }
     }
-    assert(w.click(43,690,true,write)&&w.a[gestureId(0)]==int(AutomaticEdge));
-    assert(w.click(245,690,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
+    int x=ui::gestureSelect.cx(),y=ui::gestureSelect.cy();
+    assert(w.gestureController(gestureMode)==26&&w.gestureController(slideSpeed)==105);
+    assert(w.click(x,y,true,write,true)&&w.a[gestureId(0)]==int(AutomaticEdge));
+    assert(w.click(x,y,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
+    assert(w.click(x-55,y,true,write)&&w.a[gestureId(0)]==int(AutomaticEdge));
+    assert(w.click(x+55,y,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
     w.learn=-2;
-    assert(w.click(100,730,true,write)&&w.learn==gestureId(0));
+    assert(w.click(x,y,true,write)&&w.learn==gestureId(0));
     w.receive(42*128+90,write);
+    assert(w.gestureController(gestureMode)==42);
     assert(w.a[gestureId(0)]==int(HandBloom)&&w.a[gestureId(1)]==int(OriginalHit));
+}
+
+static void checkContact(){
+    Workshop w;
+    foundry::Pose p;
+    w.contacts[0]={foundry::Contact::front,64,3};
+    w.contacts[1]={foundry::Contact::side,64,100};
+    w.a[gestureId(1)]=GlancingEdge;
+    w.scene(p);
+    assert(p.lip==1&&p.slide>0);
+    assert(w.group[1].lip==0&&w.group[1].slide==0);
+    w.a[gestureId(0)]=HandBloom;
+    w.scene(p);
+    assert(p.bloom&&p.lip==1);
+    w.contacts[0]={};
+    w.contacts[1]={};
+    w.scene(p);
+    assert(p.bloom&&p.lip==0);
+    assert(w.group[1].lip==1&&w.group[1].slide==1);
 }
 
 static void checkButtons(){
@@ -121,6 +144,7 @@ static void checkButtons(){
 
 int main(){
     checkPiano();
+    checkContact();
     checkButtons();
     Workshop w;
     w.a[slotsId]=maxSlots;
@@ -150,8 +174,22 @@ int main(){
     for(int j=0;j<3;j++){
         auto tab=ui::gestureTab(j);
         assert(w.click(tab.cx(),tab.cy(),true,write)&&w.page==14+j);
-        assert(w.click(ui::gestureSelect.cx(),ui::gestureSelect.cy(),true,write));
-        assert(w.a[gestureId(2)]==j+1);
+        int x=ui::gestureSelect.cx(),y=ui::gestureSelect.cy(),id=gestureId(2);
+        if(j==0){
+            assert(w.click(x,y,true,write)&&w.a[id]==int(HandBloom));
+            assert(w.click(x,y,true,write)&&w.a[id]==int(OriginalHit));
+        }else if(j==1){
+            assert(!w.click(x,y,true,write)&&w.a[id]==int(OriginalHit));
+        }else for(int mode=1;mode<=7;mode++){
+            assert(w.click(x,y,true,write)&&w.a[id]==mode%7);
+            if(!hasBloom(mode%7)){
+                w.page=14;
+                assert(w.click(x,y,true,write)&&hasBloom(int(w.a[id])));
+                assert(w.click(x,y,true,write)&&w.a[id]==mode%7);
+                w.page=16;
+            }
+        }
+        assert(w.a[gestureId(0)]==int(OriginalHit));
     }
     w.learn=-2;
     assert(w.click(794,ui::row(4).cy(),true,write));

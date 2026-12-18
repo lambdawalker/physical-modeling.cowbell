@@ -45,16 +45,16 @@ struct Workshop {
     static constexpr const char* letters="QWERTYUIOPASDFGHJKLZXCVBNM";
     static constexpr const char* strokes[]={"Open mouth","Muted body","Open body","Muted mouth","Choke"};
     static constexpr const char* instruments[]={"Bell 1","Bell 2","Bell 3","Bell 4","Bell 5","Bell 6","Bell 7","Bell 8","Bell 9","Bell 10","Bell 11","Bell 12","Bell 13"};
-    // The first eight bell groups and the six phrase notes fill the viewport.
+    // Ten bell groups and the six phrase notes fill the full-width keyboard.
     // Larger racks extend to the right without shrinking the playing surface.
     struct Piano {
         struct Key { ui::Rect rect; bool black; };
         Key keys[phraseBase+6];
-        static constexpr int unit=30,halfSharp=8;
+        static constexpr int unit=33,halfSharp=8;
         int count,limit,offset;
         static int action(int j){return j<6?phraseBase+j:j-6;}
         Piano(int bells,int height,int scroll=0){
-            count=6+std::min(int(phraseBase),std::max(40,(bells+1)*5));
+            count=6+std::min(int(phraseBase),std::max(50,(bells+1)*5));
             constexpr bool sharp[]={false,true,false,true,false,false,true,false,true,false,true,false};
             auto black=[&](int j){return sharp[(54+j)%12];};
             int whites=0;
@@ -133,42 +133,17 @@ struct Workshop {
         g.frame(ui::caption,ui::surface);
         g.text(ui::caption.x+12,ui::caption.y+21,instruments[lastKey/5],ui::teal,ui::mono);
         int mode=int(a[gestureId(lastKey/5)]);
-        const char* name=mode&&lastKey%5!=4?gestureNames[mode]:strokes[lastKey%5];
+        auto point=contacts[lastKey/5];
+        bool muted=lastKey%5==1||lastKey%5==3;
+        const char* name=strokes[lastKey%5];
+        if(point.face&&lastKey%5!=4){
+            if(point.face==foundry::Contact::front)name=muted?"Front  /  Muted":"Front  /  Open";
+            else name=muted?"Side  /  Muted":"Side  /  Open";
+        }else if(mode&&lastKey%5!=4)name=gestureNames[mode];
         g.text(ui::caption.x+90,ui::caption.y+21,name,ui::paper,ui::bold);
     }
     void piano(ui::Painter& g)const{
         using namespace ui;
-        int mode=int(a[gestureId(bell)]);
-        g.frame(articulation,surface,9);
-        g.text(32,667,"ARTICULATION",sand,smallBold);
-        char tag[32];
-        snprintf(tag,sizeof tag,"BELL %d",bell+1);
-        g.right(260,667,tag,teal);
-        g.center({60,677,172,30},gestureNames[mode],paper,title);
-        for(int i=0;i<2;i++)g.button(articulationStep(i),i?">":"<");
-        auto track=articulationTrack;
-        int selectedX=track.pixel(mode/6.);
-        g.fill({track.left,728,track.right-track.left,4},well,2);
-        g.fill({track.left,728,selectedX-track.left,4},amber,2);
-        for(int i=0;i<7;i++){
-            int x=track.pixel(i/6.);
-            g.fill({x-3,727,6,6},i<=mode?amber:muted,3);
-        }
-        g.fill({selectedX-9,721,18,18},well,9);
-        g.fill({selectedX-7,723,14,14},amber,7);
-        g.text(32,764,"Original",sand);
-        g.right(260,764,"Automatic",sand,regular);
-        int cc=a[gestureId(bell,gestureCCs)]?26:-1;
-        for(int i=mapStart;i<cpuMeter;i++){
-            int code=int(a[i]);
-            if(learnTarget(code)==gestureId(bell)){cc=code%128;break;}
-            if(code%128==26)cc=-1;
-        }
-        if(cc>=0){
-            snprintf(tag,sizeof tag,"CC %d",cc);
-            g.center({109,750,74,20},tag,teal,mono);
-        }
-
         g.frame(keyboard,well);
         auto now=Time::now();
         auto layout=keyboardLayout();
@@ -224,15 +199,16 @@ struct Workshop {
         for(int b=0;b<slots(a);b++){
             auto& q=group[b];q=camera;q.group=nullptr;
             if(b==bell)continue;
-            shape(q,b);
             auto v=a+baseFor(b);
             unsigned code=unsigned(v[5]);int art=(code>>7)&7;
             float t=std::chrono::duration<float>(now-hits[b]).count();
             q.striker=code&&art!=4&&t<(view==3?1.3f:.40f);
             q.position=v[3]*.01f;q.grip=v[8]*.01f;q.body=art==1||art==2;
             q.hit=q.wavePower=q.vibration=q.flash=0;
+            if(code)q.contact(code);
+            shape(q,b);
             if(code&&t<(view==3?2.6f:.85f)){
-                q.contact(code);q.response(unsigned(v[16]));q.ring(unsigned(v[17]));
+                q.response(unsigned(v[16]));q.ring(unsigned(v[17]));
                 foundry::swing(q,t,(code&127)/127.f,art==1||art==3,art==4);
             }
         }
@@ -267,7 +243,6 @@ struct Workshop {
         int k=map[page][row];return k<global?base()+k:k>=extension&&k<standId?part(bell,k-extension):k;
     }
     int at(int x,int y)const{
-        if(!picking&&ui::articulationSlider.contains(x,y))return gestureId(bell);
         if(compact||picking||page==12||page==13||page==6||!ui::side.contains(x,y))return -1;
         if(!page){
             int j=ui::playRow(y);
@@ -300,8 +275,6 @@ struct Workshop {
         return {k.low,k.high,1};
     }
     float slider(int i,int x){
-        if(i>=gestureStart&&gestureField(i)==gestureMode)
-            return clean(i,ui::articulationTrack.fraction(x)*6);
         if(!page){
             int field=fieldOf(i);
             auto span=(field==7||field>=10)?ui::variationTrack:ui::valueTrack;
@@ -320,9 +293,12 @@ struct Workshop {
         p.depth=(size.depth+2*size.wall)/(.89*95);
         p.metal=materialOf(v);p.diameter=v[20]/20;p.stick=int(v[18]);p.thickness=size.wall;
         int mode=int(a[gestureId(b)]);
-        p.lip=mode==OriginalHit||mode==HandBloom?0.f:.01f*a[gestureId(b,edgeDepth)];
-        if(mode==AutomaticEdge)p.lip*=std::clamp(1.3f-1.7f*p.position,0.f,1.f);
-        p.slide=p.lip*(mode==GlancingEdge?1.f:.005f*a[gestureId(b,slideSpeed)]);
+        p.lip=.01f*a[gestureId(b,edgeDepth)];
+        if(p.target.face){
+            p.lip*=p.target.lipOverlap(size.length,v[20],a[gestureId(b,lipRadius)],p.angle);
+        }else if(mode==OriginalHit||mode==HandBloom)p.lip=0;
+        else if(mode==AutomaticEdge)p.lip*=std::clamp(1.3f-1.7f*p.position,0.f,1.f);
+        p.slide=p.lip*(!p.target.face&&mode==GlancingEdge?1.f:.005f*a[gestureId(b,slideSpeed)]);
         p.bloom=hasBloom(mode);
         p.micDistance=v[32];p.micAngle=v[33];
         p.heat=unsigned(v[39]);p.hand=v[30];p.wear=v[26];p.scuff=v[22];
@@ -449,7 +425,11 @@ struct Workshop {
     // A switch writes the existing automatable amount. Only its recall
     // value is local to this editor, independent for each bell and row.
     float recall[maxSlots][7]{};
-    void clearRecall(){for(auto& bank:recall)std::fill_n(bank,7,0.f);}
+    int beforeBloom[maxSlots]{};
+    void clearRecall(){
+        for(auto& bank:recall)std::fill_n(bank,7,0.f);
+        std::fill_n(beforeBloom,maxSlots,0);
+    }
     template<class Write>bool click(int x,int y,bool threeD,Write write,bool reverse=false){
         if(picking){
             picking=false;
@@ -459,18 +439,26 @@ struct Workshop {
         for(int j=0;j<3;j++)if(ui::gestureTab(j).contains(x,y)){
             compact=false;page=page==14+j?0:14+j;return true;
         }
-        bool stepLeft=ui::articulationStep(0).contains(x,y);
-        bool stepRight=ui::articulationStep(1).contains(x,y);
-        if(stepLeft||stepRight||(!compact&&page>=14&&ui::gestureSelect.contains(x,y))){
-            int i=gestureId(bell);
+        if(!compact&&(page==14||page==16)&&ui::gestureSelect.contains(x,y)){
+            int i=gestureId(bell),mode=int(a[i]);
             if(learn==-2){learn=i;message="Move a MIDI controller";return true;}
-            bool back=reverse||stepLeft||(!stepRight&&x<ui::gestureSelect.x+30);
-            write(i,(int(a[i])+(back?6:1))%7);
+            if(page==14){
+                // Reuse the released gesture parameter so kits, CC26 and
+                // automation stay in sync. XY handles edge contact separately.
+                auto& previous=beforeBloom[bell];
+                if(hasBloom(mode)){
+                    write(i,mode==HandBloom?OriginalHit:(previous?previous:DirectEdge));
+                    previous=0;
+                }else{
+                    previous=mode;
+                    write(i,mode==OriginalHit?HandBloom:EdgeBloom);
+                }
+            }else{
+                beforeBloom[bell]=0;
+                bool back=reverse||x<ui::gestureSelect.cx();
+                write(i,(mode+(back?6:1))%7);
+            }
             return true;
-        }
-        if(ui::articulationSlider.contains(x,y)){
-            if(learn!=-2)return false;
-            learn=gestureId(bell);message="Move a MIDI controller";return true;
         }
         if(ui::profileName.contains(x,y)){picking=true;return true;}
         if(ui::profile.contains(x,y)){
@@ -538,6 +526,15 @@ struct Workshop {
         }
         return false;
     }
+    int gestureController(int field)const{
+        int cc=a[gestureId(bell,gestureCCs)]?gestureCCNumber(field):-1;
+        for(int i=mapStart;i<cpuMeter;i++){
+            int code=int(a[i]);
+            if(learnTarget(code)==gestureId(bell,field))return code%128;
+            if(code%128==cc)cc=-1;
+        }
+        return cc;
+    }
     // Keep conditional settings editable even when their source is silent.
     const char* context(int i)const{
         auto v=a+base();
@@ -551,9 +548,6 @@ struct Workshop {
         if(page>=14){
             if(i==base()+8)return "CC 1";
             if(i==base()+9)return "CC 21";
-            if(i==gestureId(bell,openingMs))return "CC 22";
-            if(i==gestureId(bell,openingDelay))return "CC 23";
-            if(i==gestureId(bell,endGrip))return "CC 24";
             if(i==gestureId(bell,pairSensitivity))return "Double / Auto";
         }
         if(i==base()+30&&!v[8]&&!v[14])return "Add grip";
@@ -597,7 +591,7 @@ struct Workshop {
         for(int j=0;j<3;j++)g.button(gestureTab(j),actions[j],page==14+j);
         int mode=int(a[gestureId(bell)]);
         if(hasBloom(mode))g.fill({411,46,76,2},amber);
-        if(mode!=OriginalHit&&mode!=HandBloom)g.fill({510,46,51,2},amber);
+        if(!contacts[bell].face&&mode!=OriginalHit&&mode!=HandBloom)g.fill({510,46,51,2},amber);
         for(int b=0;b<maxSlots;b++){
             auto r=ui::slot(b);
             bool on=bell==b,inKit=b<slots(a);
@@ -690,7 +684,7 @@ struct Workshop {
         g.frame({660,108,444,117},surface,12);
         g.text(672,131,"TONE & BODY",sand);
         g.frame({660,236,444,195},surface,12);
-        g.text(672,259,"ARTICULATION & MALLET",sand);
+        g.text(672,259,"STRIKE & MALLET",sand);
         g.frame({660,442,444,52},surface,12);
         for(int j=0;j<7;j++){
             int i=rows[j],y=playY[j];
@@ -768,12 +762,20 @@ struct Workshop {
         if(page==12||page==13){studioDraw(g);return;}
         if(page>=14){
             int mode=int(a[gestureId(bell)]);
-            char text[64];snprintf(text,sizeof text,"<   %s   >",gestureNames[mode]);
-            g.button(gestureSelect,text,mode!=OriginalHit);
-            const char* status=page==14&&!hasBloom(mode)?"Select Bloom or Edge + Bloom":
-                page==15&&(mode==OriginalHit||mode==HandBloom)?"Select an edge gesture":
-                a[gestureId(bell,gestureCCs)]?"Gesture   /   CC 26":"Gesture   /   MIDI Learn";
-            g.text(664,90,learn!=-1?message:status,teal);
+            if(page==14){
+                g.text(664,90,learn!=-1?message:"Grip after impact",teal);
+                g.button(gestureSelect,hasBloom(mode)?"Hand Bloom   On":"Hand Bloom   Off",hasBloom(mode));
+            }else if(page==15){
+                g.text(664,90,learn!=-1?message:"XY hits follow the lip automatically",teal);
+            }else{
+                int cc=gestureController(gestureMode);
+                char text[64];
+                if(cc>=0)snprintf(text,sizeof text,"Classic gesture   /   CC %d",cc);
+                else snprintf(text,sizeof text,"Classic gesture");
+                g.text(664,90,learn!=-1?message:text,teal);
+                snprintf(text,sizeof text,"<   %s   >",gestureNames[mode]);
+                g.button(gestureSelect,text,mode!=OriginalHit);
+            }
         }
         if(page==5)g.button(sideAction,a[legacyMap]==3?"Patterns 54-59":a[legacyMap]==1?"Legacy MIDI 56":a[legacyMap]==0?"Split MIDI 60":"C4  /  MIDI 60");
         if(page==1)g.button(sideAction,"Reset shell");
@@ -785,6 +787,7 @@ struct Workshop {
                 snprintf(s,sizeof s,actions[j],slot);g.button(rowButton(j),s);continue;
             }
             int i=id(j);auto k=spec(i);float v=a[i];
+            int cc=i>=gestureStart?gestureController(gestureField(i)):-1;
             if(discrete(i)){
                 const char* options[]={"Off","On","Off","Off","Off"};
                 const char* wood[]={"Wood","Rubber","Nylon","Felt"};
@@ -794,7 +797,8 @@ struct Workshop {
                     i==part(bell,mountId)&&v==0?(bells[int(values()[6])].handheld?"Handheld (profile)":"Clamped (profile)"):i==160?sectionNames[int(v)+(v>4?3:0)]:i==162?clocks[int(v)]:
                     fieldOf(i)==18?wood[int(v)]:fieldOf(i)==23?materials[materialOf(values())].name:
                     slotOf(i)>=0?options[int(v)]:studioOption(partAlias(i),int(v));
-                snprintf(s,sizeof s,"%s     /     %s%s    >",i==gestureId(bell,openingCurve)?"Release curve   CC 25":k.name,choice,fieldOf(i)==23&&!v?" (profile)":"");
+                if(cc>=0)snprintf(s,sizeof s,"%s   CC %d     /     %s    >",k.name,cc,choice);
+                else snprintf(s,sizeof s,"%s     /     %s%s    >",k.name,choice,fieldOf(i)==23&&!v?" (profile)":"");
                 g.button(rowButton(j),s,i==162&&v);continue;
             }
             int field=fieldOf(i);
@@ -804,7 +808,10 @@ struct Workshop {
                 page==1&&field==28?(estimated?"Depth (est.)":"Mouth depth"):
                 page==1&&field==29&&estimated?"Width (est.)":k.name;
             g.text(672,y,name,paper,bold);
-            if(auto hint=context(i))g.text(852,y,hint,teal);
+            if(cc>=0){
+                snprintf(s,sizeof s,"CC %d",cc);
+                g.text(852,y,s,teal);
+            }else if(auto hint=context(i))g.text(852,y,hint,teal);
             snprintf(s,sizeof s,k.high<=2||i==part(bell,delayId)||i==gestureId(bell,lipRadius)?"%.2f %s":"%.0f %s",v,k.unit);
             if(page==1){
                 auto size=shellSize(values());

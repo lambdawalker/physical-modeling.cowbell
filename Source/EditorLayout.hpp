@@ -28,9 +28,7 @@ constexpr Rect flatPad(int i){return {stage.x+308*i,stage.y,296,stage.h};}
 constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};
 constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
-constexpr Rect articulation{16,642,260,142},articulationSlider{26,716,240,52};
-constexpr Rect articulationStep(int i){return {30+202*i,677,30,30};}
-constexpr Rect keyboard{292,642,812,142},keys=keyboard.inset(8);
+constexpr Rect keyboard{16,642,1088,142},keys=keyboard.inset(8);
 constexpr Rect keyboardScroll{keys.x,keys.y+keys.h-15,keys.w,16};
 constexpr Rect side{660,108,444,451},sideAction{956,73,148,26};
 constexpr Rect row(int j){return {672,122+61*j,420,48};}
@@ -42,7 +40,6 @@ constexpr Rect chain(int j){return {672+j%4*106,362+j/4*44,102,38};}
 constexpr Rect copyPreset{672,466,124,36},play{802,466,124,36},exportMidi{932,466,160,36};
 constexpr Rect systemRow(int j){return {672,220+j*47,420,40};}
 
-constexpr Track articulationTrack{44,248};
 constexpr Track valueTrack{678,942},variationTrack{978,1086},wideTrack{678,1086};
 constexpr int playY[]={169,208,297,336,375,414,477};
 constexpr Rect variationSwitch(int j){return {972,playY[j]-23,28,12};}

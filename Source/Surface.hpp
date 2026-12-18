@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 
 namespace foundry {
@@ -11,6 +13,17 @@ struct Contact {
     Face face=classic;
     unsigned char x=64,y=64;
     bool operator==(const Contact&) const =default;
+
+    // The playable sheet spans 1.81 of the shell's 1.99 model units.
+    // Its first .09 units are the rolled lip. Taper the contact smoothly
+    // over the projected stick radius so moving up the wall never snaps.
+    double lipOverlap(double lengthMm,double diameterMm,double radiusMm,double angle) const {
+        if(face==classic)return 0.;
+        double clearance=(1.81*y/127.-.09)*lengthMm/1.99;
+        double reach=radiusMm+.5*diameterMm/std::max(.35,std::cos(angle));
+        double t=std::clamp(1.-clearance/reach,0.,1.);
+        return t*t*(3.-2.*t);
+    }
 
     void control(int cc,unsigned char value){
         if(cc==20||cc==121){*this={};return;}

@@ -112,18 +112,17 @@ software depth buffer for the standalone viewport.
 Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
 ## Hand Bloom and edge strikes
 
-The Articulation slider beside the piano selects one of seven gestures for
-the current bell. Drag the slider, click a stop or step with the arrows.
-It shares the Gesture setting on Hand Bloom, Edge and Contact and follows CC26.
+In Front or Side, click near the open end and work up the wall. The lip
+sound fades as the stick moves out of reach. A larger or more tilted stick
+can catch the edge farther up the wall. On Edge, set Edge proximity to zero
+for a wall-only strike or raise it to blend in the lip where the stick touches
+it. Angle and tangential velocity shape the scrape. A flexible stick can
+make a second contact near the lip. These decisions are automatic in XY.
 
-Select Bell 1. Move Articulation to Hand Bloom and open Hand Bloom in the
-header. Set Grip to 90%, Opening duration to 100 ms,
-Release delay to 0 and Final grip to 5%. Play R for a muted mouth hit. Compare
-with Original, then repeat with a shorter opening on a fast-decaying bell.
-The new gestures use the existing five notes for each slot. T always chokes.
-The three header buttons open settings. The selector arms a gesture for the
-next strike. Click the left arrow or right-click to step backwards.
-An amber line under a header button shows which part of the gesture is armed.
+Select Bell 1, open Hand Bloom in the header and switch it on. Set Grip to
+90%, Opening duration to 100 ms, Release delay to 0 and Final grip to 5%.
+Play R for a muted mouth hit, then switch Hand Bloom off and compare. Try a
+shorter opening on a fast-decaying bell. T always chokes Bell 1.
 
 Hand Bloom relaxes grip and the contact mute while the existing shell rings.
 It cannot restore lost energy. Grip (CC1) is the initial pressure. Moving it
@@ -132,30 +131,31 @@ pressure and curve on Hand Bloom. Finger contact area adjusts absorption.
 Release variation changes duration independently on each strike, by up to
 half of the set value. Finger release on Mount still describes the support.
 
-On Edge, adjust proximity from the normal stroke to the lip. Compare Q with
-Direct edge and Glancing edge. Use speed, angle, radius, wear, local stiffness
-and tip, shoulder or shaft contact to change the attack. Double contact adds
-a closely spaced impulse on the neighboring surface within a single hit.
-On Contact, adjust hand position, stick flex, rebound, friction, double
-sensitivity and glancing contact. Rebound is a separate later strike.
-Automatic uses strike position, angle, speed, flex and contact geometry to
-blend the two regions and decide whether the stick makes a second contact.
-These are experimental models. The gesture coefficients are estimates.
+For classic notes, open Contact and cycle Classic gesture. Use the left arrow
+or right-click to step backwards. Compare Q with Direct edge, Glancing edge
+and Double contact. Automatic uses the classic Strike position control.
+Edge adjusts radius, wear, local stiffness and tip, shoulder or shaft contact.
+Contact adjusts hand position, stick flex, rebound, friction, double sensitivity
+and glancing contact. Rebound is a separate later strike. These are
+experimental models. The gesture coefficients are estimates.
 
 Default MIDI controls use channel 1 for Bell 1 through channel 13 for Bell 13.
 CC22 sets opening duration (1–1000 ms), CC23 delay (0–500 ms), CC24 final grip
 (0–100%). CC25 selects linear (0–42), exponential (43–85) or S-curve (86–127).
-CC26 selects a gesture. Send it and the grip before the note.
+CC105 sets tangential velocity (0–100%). CC26 selects a classic gesture.
+Send the controls on the bell's channel before the note.
 
       0–19   Original                 20–39    Direct edge
      40–59   Glancing edge            60–79    Double contact
      80–99   Hand Bloom              100–119   Edge + Bloom
     120–127  Automatic
 
-Use Edge + Bloom to automate proximity and hand opening together.
-Select Original or send CC26 zero to return to normal playing.
+The Hand Bloom switch uses the existing Gesture parameter. Hand Bloom and
+Edge + Bloom enable release for both classic and XY strikes. CC26 cannot
+force a lip hit in XY. To return to classic placement send CC20 or CC121,
+then choose Original or send CC26 zero for the original gesture.
 Assignments in More > System > MIDI learn override factory controls.
-To reserve CC22–26 for another purpose, switch Gesture CCs off on Contact.
+Switch Gesture CCs off on Contact to free CC22–26 and CC105 for this bell.
 New kits save the gesture controls per bell. Older kits load with Original.
 The example MIDI file uses the default controls and note layout on Bell 1.
 

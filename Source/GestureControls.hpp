@@ -26,17 +26,24 @@ constexpr Control gestureControls[]={
     {"Edge stiffness","lip_stiffness","%",25,200,100},
     {"Edge wear","lip_wear","%",0,100,0},
     {"Double sensitivity","pair_sensitivity","%",0,100,50},
-    {"Gesture CCs 22-26","gesture_ccs","",0,1,1}
+    {"Gesture CCs 22-26, 105","gesture_ccs","",0,1,1}
 };
 static_assert(sizeof(gestureControls)/sizeof(*gestureControls)==gestureFields);
 constexpr int total=gestureStart+maxSlots*int(gestureFields);
 constexpr int gestureId(int b,int field=0){return gestureStart+b*gestureFields+field;}
 constexpr int gestureField(int i){return (i-gestureStart)%gestureFields;}
 constexpr bool hasBloom(int mode){return mode==HandBloom||mode==EdgeBloom;}
-constexpr int gestureCCFields[]={openingMs,openingDelay,endGrip,openingCurve,gestureMode};
+struct GestureCC {int cc,field;};
+constexpr GestureCC gestureControllers[]={
+    {22,openingMs},{23,openingDelay},{24,endGrip},{25,openingCurve},{26,gestureMode},{105,slideSpeed}
+};
 constexpr int gestureCCNumber(int field){
-    for(int j=0;j<5;j++)if(gestureCCFields[j]==field)return 22+j;
-    return 0;
+    for(auto m:gestureControllers)if(m.field==field)return m.cc;
+    return -1;
+}
+constexpr int gestureCCField(int cc){
+    for(auto m:gestureControllers)if(m.cc==cc)return m.field;
+    return -1;
 }
 inline float gestureCCValue(int field,int value){
     if(field==gestureMode)return value/20;

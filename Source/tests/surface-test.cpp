@@ -65,6 +65,67 @@ static void sound(){
         }
     }
 }
+static void automaticContact(){
+    auto e=std::make_unique<Engine>();
+    for(int id:variations)e->setParameterValue(id,0);
+    auto& v=e->voices[0];
+    // Both walls share the rolled edge. The transition depends on the
+    // projected stick diameter and the shell length, not a mode threshold.
+    for(auto wall:{Contact::front,Contact::side}){
+        double prev=1;
+        for(int y=0;y<128;y++){
+            Contact p{wall,64,static_cast<unsigned char>(y)};
+            double depth=p.lipOverlap(190,20,1,0);
+            assert(depth<=prev&&depth>=0.&&prev-depth<.25);
+            if(y<=6)assert(depth==1.);
+            if(y>=16)assert(depth==0.);
+            prev=depth;
+        }
+        Contact p{wall,64,10};
+        assert(p.lipOverlap(190,20,1,0)<p.lipOverlap(190,20,1,.72));
+        assert(p.lipOverlap(190,12,1,0)<p.lipOverlap(190,32,1,0));
+        assert(p.lipOverlap(240,20,1,0)<p.lipOverlap(140,20,1,0));
+        for(int mode=0;mode<=6;mode++){
+            e->activate();
+            render(*e,{cc(26,20*mode),cc(104,wall==Contact::side?127:0),cc(103,5),note()},32);
+            assert(v.point.face==wall&&v.edge.depth==1.);
+            assert(v.opening.active==hasBloom(mode));
+            render(*e,{cc(103,10),note()},32);
+            assert(v.edge.depth>0&&v.edge.depth<1);
+            for(int y:{64,121}){
+                render(*e,{cc(103,y),note()},32);
+                assert(v.edge.depth==0.&&v.edge.second==0.&&v.edge.slide==0.);
+            }
+            assert(e->a[gestureId(0)]==mode&&e->a[gestureId(0,edgeDepth)]==100);
+            render(*e,{cc(20,0),note()},32);
+            assert(!v.point.face&&bool(v.edge.depth)==(mode!=OriginalHit&&mode!=HandBloom));
+        }
+    }
+    e->setParameterValue(gestureId(0),OriginalHit);
+    e->setParameterValue(gestureId(0,stickZone),2);
+    e->setParameterValue(part(0,flexId),100);
+    e->setParameterValue(gestureId(0,pairSensitivity),100);
+    auto swipe=[&](int speed){
+        e->activate();
+        return render(*e,{note(),cc(103,0),cc(105,speed),cc(21,115)});
+    };
+    auto slow=swipe(0);
+    double slide=v.edge.slide;
+    auto fast=swipe(127);
+    assert(v.edge.slide>slide&&distance(slow,fast)>.0001&&v.edge.second>0.);
+    assert(e->a[gestureId(0,slideSpeed)]==100&&e->a[gestureId(1,slideSpeed)]==40);
+    assert(e->gestureChanges[0]&(1u<<slideSpeed));
+    render(*e,{cc(103,120),note()},64);
+    assert(!v.edge.depth&&!v.edge.second);
+    e->setParameterValue(gestureId(0,gestureCCs),0);
+    render(*e,{cc(105,0)},32);
+    assert(e->a[gestureId(0,slideSpeed)]==100);
+    e->setParameterValue(gestureId(0,gestureCCs),1);
+    e->setParameterValue(mapStart,(9+1)*128+105);
+    render(*e,{cc(105,0)},32);
+    assert(e->a[9]==0&&e->a[gestureId(0,slideSpeed)]==100);
+}
+
 static void routing(){
     auto e=std::make_unique<Engine>();
     for(unsigned code=0;code<=32768;code++)assert(Contact::unpack(code).pack()==code);
@@ -134,6 +195,6 @@ static void geometry(){
     assert(mesh.triangles.size()*sizeof(Vertex)<=4096*1024);
 }
 int main(){
-    sound();routing();geometry();
+    sound();automaticContact();routing();geometry();
     puts("Two faces, 35 profiles, per-channel aim, stick alignment and 13-bell picking passed.");
 }

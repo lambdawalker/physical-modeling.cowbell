@@ -191,6 +191,24 @@ struct Voice {
         }
         damp(lastNote,rate);
     }
+    void prepareContact(double position,double angle,double velocity){
+        if(!point.face){
+            edge.prepare(gesture,ext,position,angle,velocity);
+            return;
+        }
+        // CC26 and the stored kit still choose the classic stroke. For XY the
+        // point and tip geometry determine whether the lip is within reach.
+        // Work on a local copy so a hit never changes host automation.
+        double overlap=point.lipOverlap(shellSize(p).length,p[20],gesture[lipRadius],angle);
+        if(overlap<=0.)return; // strike() already cleared the previous contact
+        float contact[gestureFields];
+        std::copy_n(gesture,gestureFields,contact);
+        contact[gestureMode]=AutomaticEdge;
+        contact[edgeDepth]*=overlap;
+        // Proximity already includes distance. Use the lip endpoint of the
+        // shared contact model for slide, secondary contact and its delay.
+        edge.prepare(contact,ext,0.,angle,velocity);
+    }
     void strike(int note,double velocity,double rate,bool secondary=false) {
         awake=int(rate*8);
         double forceGain=1;
@@ -261,7 +279,7 @@ struct Voice {
                     double draw=gesture[openingVar]?noise():0.;
                     opening.start(gesture,std::clamp(.01*p[8]+gripOffset,0.,1.),draw,note==57||note==59);
                 }
-                edge.prepare(gesture,ext,position,angle,velocity);
+                prepareContact(position,angle,velocity);
             }
         }
         double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
@@ -406,8 +424,8 @@ struct Engine {
         // the bell. This also works with channel 10 and a one-bell rack.
         aim[channel].control(cc,value);
         if(channel>=slots(a))return;
-        if(cc>=22&&cc<=26&&a[gestureId(channel,gestureCCs)]){
-            int field=gestureCCFields[cc-22],id=gestureId(channel,field);
+        if(int field=gestureCCField(cc);field>=0&&a[gestureId(channel,gestureCCs)]){
+            int id=gestureId(channel,field);
             for(int i=mapStart;i<cpuMeter;i++)if(learnTarget(int(a[i]))==id)return;
             a[id]=gestureCCValue(field,value);
             gestureChanges[channel]|=1u<<field;

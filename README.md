@@ -4,7 +4,7 @@ A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, p
 
 [Player guide](https://lambdawalker.github.io/physical-modeling.cowbell/) · [Releases](https://github.com/lambdawalker/physical-modeling.cowbell/releases) · [Builds](https://github.com/lambdawalker/physical-modeling.cowbell/actions/workflows/release.yml)
 
-![Foundry showing four bells and MIDI controls](Screenshots/Viewport.png)
+![Foundry showing a front strike, four bells and the full-width keyboard](Screenshots/Viewport.png)
 
 ## Install
 
@@ -32,9 +32,13 @@ To try [XY strikes](#playing-by-position), choose **Front** or **Side** and clic
 
 ### Hand Bloom and edge strikes
 
-When the rack extends beyond the piano, drag the keys or the scroll bar horizontally. Selecting a numbered bell brings its keys into view. The six keys before middle C play the salsa phrases.
+The full-width keyboard shows the six phrase keys followed by five keys per bell. Drag the keys or scroll bar to move across a large rack. Selecting a numbered bell brings its keys into view.
 
-On Bell 1, move the **Articulation** slider beside the piano to **Hand Bloom**. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
+For a lip hit, choose **Front** or **Side** and click close to the open end. Move up the wall and listen as the edge sound fades. **Edge** adjusts the stick angle and sliding speed. **Contact** adjusts flex, friction and sensitivity to a second impact.
+
+To hear the hand release, select Bell 1, open **Hand Bloom** and switch it on. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Switch it off and compare. **T** always chokes Bell 1.
+
+For keyboard strokes and classic MIDI, **Contact → Classic gesture** still offers all seven CC26 choices. Try **Q** with Direct edge, Glancing edge and Double contact. The original parameter IDs and kit values are unchanged.
 
 [Listen to the eight strikes](Demos/Hand-Bloom.wav) individually, then together at 0:08. [Drag the one-bar MIDI example](Demos/Hand-Bloom.mid) into a track with Foundry 3.4.0 or later. Use Bell 1 with the default controller map and keep the CC events. The example changes grip and gesture on each eighth note. It resets both to zero at the bar line.
 
@@ -93,6 +97,10 @@ Choose **Front** or **Side** in the 3D view to face the selected bell. Hover for
 | CC20 or CC121 | Return this channel to the classic position model. CC20 also sets its original position control. |
 
 Any of the three XY controllers enables positional playing. Missing coordinates start at 64 and the default face is front. The next note on the **same MIDI channel** captures the current point. Each of the 16 channels keeps its own position until you change it or reset it. MIDI Learn takes precedence. Mouse strikes do not change MIDI aim.
+
+In XY, the stick automatically catches the rolled lip when it is close enough. Stick diameter, tilt, edge radius and shell length determine how far up the wall this happens. **Edge proximity** scales the effect. Set it to zero to disable lip contact. A glancing or second contact can occur only within reach of the lip. CC26 can still enable hand release in XY with Hand Bloom or Edge + Bloom.
+
+Use the bell number as the MIDI channel for CC1 (grip), CC21 (angle) and CC105 (tangential velocity). These controls belong to the bell. XY coordinates belong to the incoming note channel. For example, send CC105 on channel 1 to adjust Bell 1 even when you play its notes on channel 10.
 
 [Listen to six strikes](Demos/Surface-XY.wav) or [open the same MIDI sequence](Demos/Surface-XY.mid) in a DAW. The render uses the Original profile at 48 kHz, note 60, velocity 105 and zero variation. It preserves the natural level differences. Start with a fresh instance and keep both MIDI channels and all controllers.
 
