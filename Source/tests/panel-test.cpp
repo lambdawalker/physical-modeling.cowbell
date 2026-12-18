@@ -82,6 +82,7 @@ static void checkPiano(){
 
 static void checkStrikePanel(){
     using foundry::Contact;
+    using foundry::Areas;
     Workshop w;
     foundry::Pose camera;
     auto click=[&](ui::Rect r){return w.stageControl(camera,r.cx(),r.cy());};
@@ -89,7 +90,10 @@ static void checkStrikePanel(){
     auto type=[&](unsigned key){w.type(key,[](int,float){assert(false);});};
     auto& panel=w.strikes;
     auto& target=panel.targets[0];
-    assert(click(ui::sideView)&&target.point.face==Contact::side);
+    assert(click(ui::bendView)&&target.point.face==Areas::bend);
+    assert(std::abs(camera.yaw-.78539816f)<1e-5&&!w.rack);
+    assert(panel.hit(0,false).point.face==Areas::bend);
+    assert(click(ui::sideView)&&target.point.face==Areas::side);
     for(int field=0;field<3;field++){
         auto dial=ui::strikeDial(field);
         assert(click(dial.knob)&&panel.drag==field);
@@ -104,11 +108,11 @@ static void checkStrikePanel(){
     assert(target.preview&&!w.contacts[0].face&&w.a[gestureId(0)]==0);
     assert(!click(ui::strikeButton)&&w.pianoAt(ui::strikeButton.cx(),ui::strikeButton.cy())==-1);
     auto hit=panel.hit(0,false);
-    assert((hit.point==Contact{Contact::side,20,30}));
+    assert((hit.point==Contact{Areas::side,20,30}));
     assert(hit.action==2&&hit.velocity==40&&!target.preview);
     assert(panel.hit(0,true).action==1);
     w.rack=true;
-    auto lip=w.tap({5,{Contact::front,109,2}},true);
+    auto lip=w.tap({5,{Areas::front,109,2}},true);
     assert(w.bell==1&&lip.action==8&&lip.velocity==112);
     assert(panel.hit(1,false).action==5&&panel.targets[1].point==lip.point);
     assert(panel.hit(0,false).pack()==hit.pack());
@@ -122,11 +126,28 @@ static void checkStrikePanel(){
     assert(w.controller(gestureId(1))==26);
 }
 
+static void checkMidiTake(){
+    using foundry::Areas;
+    Workshop w;
+    w.take={{0,0,110,{Areas::front,12,34}}, {0,5,111,{Areas::bend,29,41}},
+            {0,10,112,{Areas::side,101,93}}, {0,15,113,{}}};
+    auto bytes=w.midiFile(true);
+    const unsigned char start[]={
+        0,177,104,0,   0,177,102,12,  0,177,103,34, 0,145,60,110,
+        0,178,104,64,  0,178,102,29,  0,178,103,41, 0,146,65,111,
+        0,179,104,127, 0,179,102,101, 0,179,103,93, 0,147,70,112,
+        0,144,75,113
+    };
+    assert(bytes.size()>29+sizeof start);
+    assert(std::equal(std::begin(start),std::end(start),bytes.begin()+29));
+    assert(!w.midiFile(false).empty());
+}
+
 static void checkContact(){
     Workshop w;
     foundry::Pose p;
-    w.contacts[0]={foundry::Contact::front,64,3};
-    w.contacts[1]={foundry::Contact::side,64,100};
+    w.contacts[0]={foundry::Areas::front,64,3};
+    w.contacts[1]={foundry::Areas::side,64,100};
     w.a[gestureId(1)]=GlancingEdge;
     w.scene(p);
     assert(p.lip==1&&p.slide>0);
@@ -205,6 +226,7 @@ int main(){
     checkPiano();
     checkContact();
     checkStrikePanel();
+    checkMidiTake();
     checkButtons();
     Workshop w;
     w.a[slotsId]=maxSlots;

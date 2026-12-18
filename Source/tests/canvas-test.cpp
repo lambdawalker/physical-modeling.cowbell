@@ -50,10 +50,10 @@ int main(){
             assert(std::find(hit.begin(),hit.end(),100+b)!=hit.end());
         }
     }
-    // Focus either face and round-trip a scaled screen pixel through the
+    // Focus each area and round-trip a scaled screen pixel through the
     // same picker used by SDL, Cairo and the portable plug-in editor.
-    for(auto button:{ui::frontView,ui::sideView}){
-        auto f=button.x==ui::frontView.x?Contact::front:Contact::side;
+    for(auto button:{ui::frontView,ui::bendView,ui::sideView}){
+        auto f=button.x==ui::frontView.x?Areas::front:button.x==ui::bendView.x?Areas::bend:Areas::side;
         assert(w.stageControl(p,button.cx(),button.cy())&&!w.rack);
         auto knob=ui::strikeDial(2).knob;
         assert(w.stageControl(p,knob.cx(),knob.cy()));
@@ -70,7 +70,7 @@ int main(){
             assert(hit.action==1&&hit.velocity==127&&std::abs(hit.point.y-64)<4);
             w.contacts[0]=hit.point;
             display.paint(size,w,p,1,true);
-            assert(display.mesh.marks==1&&p.target==hit.point);
+            assert(display.mesh.marks==1&&p.target==hit.point&&p.hovered==f);
             assert(!w.pick(p,5,5).point.face);
             auto& target=w.strikes.targets[0];
             target.set(0,8);

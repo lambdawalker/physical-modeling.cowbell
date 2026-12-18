@@ -46,7 +46,7 @@ public:
             snprintf(symbol,sizeof symbol,"contact_%u",i-total+1);
             a.name=name;a.symbol=symbol;
             a.hints=kParameterIsOutput|kParameterIsHidden;
-            a.ranges.min=0;a.ranges.max=32768;a.ranges.def=0;
+            a.ranges.min=0;a.ranges.max=foundry::Contact::maxCode;a.ranges.def=0;
             return;
         }
         auto k=spec(i);

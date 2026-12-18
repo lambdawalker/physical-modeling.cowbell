@@ -318,7 +318,11 @@ class Editor final : public UI {
         if(wk.hover(x,y))repaint();
         if(knob>=0){change(y);return true;}
         if(!dragging){
-            if(wk.aim(pose,x,y,threeD)){repaint();return true;}
+            auto old=wk.pointer;
+            if(wk.aim(pose,x,y,threeD)){
+                if(old.point.face!=wk.pointer.point.face||old.item!=wk.pointer.item)dirty=true;
+                repaint();return true;
+            }
             return false;
         }
         if(!rotated&&abs(x-downX)+abs(y-downY)<4)return true;

@@ -16,6 +16,7 @@ struct Pose : ShellPose {
     // A rack holds extended poses. Pass a contiguous array of base poses to Art.
     const Pose* group=nullptr;
     Contact target,preview;
+    Areas::Face hovered=Areas::classic;
 };
 
 struct Pick {
@@ -30,50 +31,55 @@ struct Pick {
 struct Wall {
     struct Band {
         std::size_t first;
-        int count;
+        int count,rows;
         float top,bottom;
         bool reversed;
     };
     Band bands[6]{};
     int size=0;
-    Contact::Face face;
-    Wall(std::size_t start,const ShellPose& p,Contact::Face wall):face(wall){
+    Areas::Face face;
+    Wall(std::size_t start,const ShellPose& p,Areas::Face wall,bool rack=false):face(wall){
         constexpr float height[]={.81f,.45f,-.20f,-.91f,-.94f,-.98f,-1.f};
         const bool brushed=!p.exploded&&(p.metal==0||p.metal==8);
-        const int front=brushed?12:1;
+        const bool wave=(p.mode==1||p.mode==3)&&p.vibrate&&p.wavePower>.004f;
+        const int front=wave?(rack?18:48):brushed?12:1;
         auto index=start+5*40*6;
         for(int row=0;row<6;row++){
             if(p.exploded&&row==3)continue; // separate lip, with a real gap
-            bool side=face==Contact::side;
-            // Front spans the flat sheet. Include three rounded strips on
-            // either side of the narrow wall so it remains playable up high.
-            bands[size++]={index+6*(side?16+front-1:9),side?7:front,
-                           (height[row]+1)/1.81f,(height[row+1]+1)/1.81f,
-                           side||!brushed};
-            index+=6*(39+front);
+            int rows=wave?std::max(1,int((rack?13:34)*(height[row]-height[row+1])+.5f)):1;
+            // Art quads 9, 10..18 and 19 share their boundary vertices.
+            // The brushed and animated front grids run in reverse order.
+            int first=face==Areas::front?9:9+front*rows+(face==Areas::bend?0:9);
+            bands[size++]={index+6*first,face==Areas::front?front:face==Areas::bend?9:1,
+                           face==Areas::front?rows:1,(height[row]+1)/1.81f,(height[row+1]+1)/1.81f,
+                           face!=Areas::front||front==1};
+            index+=6*(39+front*rows);
         }
     }
-    // The flat part of the side occupies the middle half of the controller.
-    float across(float column,int count) const {
-        if(face!=Contact::side)return column/count;
-        if(column<3)return column/12;
-        if(column>4)return 1-(7-column)/12;
-        return .25f+(column-3)*.5f;
-    }
-    float column(float x,int count) const {
-        if(face!=Contact::side)return x*count;
-        if(x<.25f)return x*12;
-        if(x>.75f)return 7-(1-x)*12;
-        return 3+(x-.25f)*2;
+    void highlight(std::vector<Vertex>& mesh) const {
+        for(int i=0;i<size;++i){
+            const auto& b=bands[i];
+            for(int j=0;j<6*b.count*b.rows;++j){
+                auto& color=mesh[b.first+j].color;
+                // Keep the steel highlights under a translucent teal wash.
+                unsigned out=color&0xff000000u;
+                for(int shift:{0,8,16}){
+                    unsigned base=(color>>shift)&255,teal=(0xffc4df56u>>shift)&255;
+                    out|=((3*base+teal)/4)<<shift;
+                }
+                color=out;
+            }
+        }
     }
     Contact resolve(pm::ui::Hit hit) const {
         for(int i=0;i<size;i++){
             auto b=bands[i];
-            if(hit.first<b.first||hit.first>=b.first+6*b.count)continue;
+            if(hit.first<b.first||hit.first>=b.first+6*b.count*b.rows)continue;
             auto offset=hit.first-b.first;
             bool lower=offset%6==3;
-            float x=across(float(offset/6)+hit.u+(lower?0:hit.v),b.count);
-            float y=b.top+(b.bottom-b.top)*(hit.v+(lower?hit.u:0));
+            float x=(float(offset/6%b.count)+hit.u+(lower?0:hit.v))/b.count;
+            float v=(float(offset/6/b.count)+hit.v+(lower?hit.u:0))/b.rows;
+            float y=b.top+(b.bottom-b.top)*v;
             auto cc=[](float v){return static_cast<unsigned char>(std::clamp(std::lround(v*127),0L,127L));};
             return {face,cc(b.reversed?1-x:x),cc(y)};
         }
@@ -85,10 +91,12 @@ struct Wall {
         int i=0;
         while(i+1<size&&y<bands[i].bottom)++i;
         auto b=bands[i];
-        float s=column(b.reversed?1-x:x,b.count);
+        float s=(b.reversed?1-x:x)*b.count;
         int col=std::clamp(int(s),0,b.count-1);
-        float u=s-col,v=std::clamp((b.top-y)/(b.top-b.bottom),0.f,1.f);
-        const auto* q=mesh.data()+b.first+6*col;
+        float t=std::clamp((b.top-y)/(b.top-b.bottom),0.f,1.f)*b.rows;
+        int row=std::min(int(t),b.rows-1);
+        float u=s-col,v=t-row;
+        const auto* q=mesh.data()+b.first+6*(row*b.count+col);
         auto mix=[&](float Vertex::*f){
             return (1-std::max(u,v))*(q[0].*f)+std::min(u,v)*(q[2].*f)
                  + std::abs(u-v)*(q[u>=v?1:5].*f);
@@ -147,7 +155,7 @@ struct Mesh : ShellMesh {
         int item=articulation(best.first);
         if(item<0||item>=100)return {item,{}};
         int b=rack?item/5:0;
-        for(auto face:{Contact::front,Contact::side}){
+        for(auto face:{Areas::front,Areas::bend,Areas::side}){
             Wall wall(rack?ranges[b].start:0,rack?shells[b]:pose,face);
             Contact point=wall.resolve(best);
             if(point.face)return {item,point};
@@ -172,17 +180,19 @@ struct Mesh : ShellMesh {
         float cy=cosf(yaw),sy=sinf(yaw),cp=cosf(pitch),sp=sinf(pitch);
         Vec right{cy,sy*sp,-sy*cp},front{sy,-cy*sp,cy*cp},up{0,cp,sp};
         if(rack)front=(front+up)*.70710678f;
-        bool side=p.target.face==Contact::side;
-        Vec normal=side?right*(-1):front;
+        float turn=p.target.face==Areas::side?1.57079633f:
+                   p.target.face==Areas::bend?(127-p.target.x)*(1.57079633f/127):0.f;
+        float c=cosf(turn),s=sinf(turn);
+        Vec normal=front*c-right*s;
         Vec tip=unproject(triangles[begin]);
         Vec anchor=unproject(target)+normal*((1-p.hit)*(rack?.40f:.62f));
         auto dot=[](Vec a,Vec b){return a.x*b.x+a.y*b.y+a.z*b.z;};
         for(auto i=begin;i<end;i++){
             auto& v=triangles[i];
             Vec d=unproject(v)-tip;
-            if(side){
+            if(turn){
                 float dx=dot(d,right),dz=dot(d,front);
-                d=d+right*(-dz-dx)+front*(dx-dz);
+                d=d+right*((c-1)*dx-s*dz)+front*(s*dx+(c-1)*dz);
             }
             Vec a=anchor+d;
             float k=focal/(1-perspective*a.z);
@@ -194,15 +204,26 @@ struct Mesh : ShellMesh {
     // Project the editor's teal aim and the sounding amber hit independently.
     // Moving a knob must not move the stick or an already expanding wave.
     void mark(const Pose& p,int b,Contact point,bool preview){
-        Wall wall(rack?ranges[b].start:0,p,point.face);
+        // Unroll the three patches for the aim ring and moving wave. Their
+        // radii can cross either seam while the actual vertices stay on Art.
+        auto first=rack?ranges[b].start:0;
+        const auto& shell=rack?shells[b]:pose;
+        Wall front(first,shell,Areas::front,rack),bend(first,shell,Areas::bend,rack),
+             side(first,shell,Areas::side,rack);
         float x=point.x/127.f,y=point.y/127.f;
-        if(!preview)
+        if(!preview){
+            const Wall& wall=point.face==Areas::front?front:point.face==Areas::bend?bend:side;
             aimStick(p,rack?ranges[b].stop:markerEnd,rack?ranges[b].mic:micBegin,wall.at(triangles,x,y));
-        float width=point.face==Contact::side?.68f-.43f*y:1.31f-.86f*y;
+        }
+        float fw=(1.31f-.86f*y)*p.width,sw=(.50f-.43f*y)*p.depth;
+        float bw=.31415927f*(p.width+p.depth)*.5f; // quarter turn, radius .20
+        float origin=point.face==Areas::front?bw+x*fw:point.face==Areas::bend?x*bw:(x-1)*sw;
         auto ring=[&](float radius,float thickness,unsigned color){
             auto sample=[&](int i,float r){
                 float t=i*6.2831853f/32;
-                auto v=wall.at(triangles,x+cosf(t)*r/width,y+sinf(t)*r/1.81f);
+                float u=origin+cosf(t)*r,h=y+sinf(t)*r/(1.81f*p.length);
+                auto v=u<0?side.at(triangles,1+u/sw,h):u>bw?front.at(triangles,(u-bw)/fw,h)
+                                                            :bend.at(triangles,u/bw,h);
                 v.z-=.001f;v.color=color;
                 return v;
             };
@@ -226,6 +247,8 @@ struct Mesh : ShellMesh {
         if(rack&&(camera.count<1||camera.count>13))return;
         for(int b=0;b<(rack?camera.count:1);b++){
             const auto& p=rack?camera.group[b]:camera;
+            if(p.hovered)
+                Wall(rack?ranges[b].start:0,rack?shells[b]:pose,p.hovered,rack).highlight(triangles);
             if(p.target.face)mark(p,b,p.target,false);
             if((!rack||b==camera.selected)&&p.preview.face&&p.preview!=p.target)
                 mark(p,b,p.preview,true);

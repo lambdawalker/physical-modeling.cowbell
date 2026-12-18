@@ -97,7 +97,8 @@ struct Voice {
     }
     void exciteSurface(double angle){
         const double x=point.x/127.-.5,y=point.y/127.,blend=bodyWeight();
-        const bool side=point.face==foundry::Contact::side;
+        const pm::engines::strike::Projection direction(angle);
+        const double turn=(127-point.x)*(pi/2)/127.;
         const auto* fit=reference();
         for(int i=0;i<16;++i){
             double mouth=1.,body=i==0?.055:i<3?.25:.95*bells[profile].bodyGain;
@@ -107,14 +108,22 @@ struct Voice {
                 mouth=1.85*barrioModes[i].mouth;body=1.77*barrioModes[i].body;
             }
             double order=modeOrder[i];
-            double across=pi*x*(.64+.24*order)*(side?.72:1.);
-            double along=pi*y*(.12+.13*(order-1));
-            double phase=(i%2?1:-1)*(.14+.03*order)+(side?.53:0.);
-            double normal=std::cos(across+phase)*std::cos(along);
-            double tangent=std::sin(across+phase)*std::cos(along);
-            double wall=side?(i%2?1.12:.64):1.;
-            coupling[i]=wall*((1-blend)*mouth+blend*body)*
-                (normal*std::cos(angle)+.45*tangent*std::sin(angle));
+            auto wall=[&](double offset,bool side){
+                double across=pi*offset*(.64+.24*order)*(side?.72:1.);
+                double along=pi*y*(.12+.13*(order-1));
+                double phase=(i%2?1:-1)*(.14+.03*order)+(side?.53:0.);
+                double normal=std::cos(across+phase)*std::cos(along);
+                double tangent=std::sin(across+phase)*std::cos(along);
+                double gain=side?(i%2?1.12:.64):1.;
+                return gain*((1-blend)*mouth+blend*body)*direction(normal,.45*tangent);
+            };
+            // Rotate the contact normal between the two edge mode shapes.
+            // Both seams share the exact flat-wall calculation, including sign.
+            if(point.face==foundry::Areas::bend){
+                if(!point.x)coupling[i]=wall(.5,true);
+                else if(point.x==127)coupling[i]=wall(-.5,false);
+                else coupling[i]=wall(-.5,false)*std::cos(turn)+wall(.5,true)*std::sin(turn);
+            }else coupling[i]=wall(x,point.face==foundry::Areas::side);
         }
     }
     void excite(int note,double position,double angle){
@@ -199,7 +208,7 @@ struct Voice {
         // CC26 and the stored kit still choose the classic stroke. For XY the
         // point and tip geometry determine whether the lip is within reach.
         // Work on a local copy so a hit never changes host automation.
-        double overlap=point.lipOverlap(shellSize(p).length,p[20],gesture[lipRadius],angle);
+        double overlap=foundry::lipOverlap(point,shellSize(p).length,p[20],gesture[lipRadius],angle);
         if(overlap<=0.)return; // strike() already cleared the previous contact
         float contact[gestureFields];
         std::copy_n(gesture,gestureFields,contact);
@@ -256,7 +265,7 @@ struct Voice {
 
         // Aim is exact. Keep the legacy random draws so switching back does
         // not change the sequence of hardness, grip and pitch variations.
-        bool spatial=point.face!=foundry::Contact::classic;
+        bool spatial=point.face!=foundry::Areas::classic;
         if(spatial)position=point.y/127.;
         const double angle=vary(9,13,noise())*pi/180.;
         // Consume independent random draws even when a depth is zero.
@@ -324,6 +333,12 @@ struct Voice {
         // Shorter contact preserves upper modes in the original shell designs.
         const double tip=materials[materialOf(p)].contact*bells[profile].contact*(profile<classicCount?.75:1.);
         double duration=measured?.00005+.00075*soft*soft:tip*(.00007+.0011*soft*soft)*(1.2-.3*velocity);
+        // Approximate the stiffer fold as a shorter contact, preserving
+        // impulse and returning to the flat-wall duration at either seam.
+        if(point.face==foundry::Areas::bend){
+            double u=point.x/127.;
+            duration/=std::sqrt(1.+.35*4.*u*(1.-u));
+        }
         double samples=std::clamp(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*duration*contact,2.,511.);
         const double scale=std::sqrt(p[19]/60.)*forceGain*velocity*std::pow(10.,hitDb/20.);
         auto noiseLevel=[&](double mouth,double tap){
@@ -350,18 +365,8 @@ struct Voice {
         }
         for(int j=1;j<16;j++)
             coupling[j]*=1+shear*std::min(1.,j*.25)*(j%2?1:-1);
-        // Keep overlapping contact pulses tied to their individual strike locations.
-        // Integrate the half-sine across each sample. Fractional pulse
-        // lengths keep small flex, hardness and diameter changes audible.
-        double start=1.;
-        for(int i=0;i<samples;i++){
-            double end=i+1>=samples?-1.:std::cos(pi*(i+1)/samples);
-            double force=(1-edge.depth)*scale*.5*(start-end);
-            auto& frame=impacts[(cursor+i)&511];
-            double slide=shear*.5*(start+end);
-            start=end;
-            for(int j=0;j<16;j++)frame[j]+=force*coupling[j]*(1+slide*(j%2?1:-1));
-        }
+        pm::engines::strike::addPulse(impacts,cursor,coupling,samples,
+            (1-edge.depth)*scale,shear,[](unsigned j){return j%2?1:-1;});
     }
 
     unsigned heat() const {
@@ -425,7 +430,7 @@ struct Engine {
     void performanceCC(int channel,int cc,int value,double rate){
         // Position belongs to the incoming channel. The note still selects
         // the bell. This also works with channel 10 and a one-bell rack.
-        aim[channel].control(cc,value);
+        foundry::aimControl(aim[channel],cc,value);
         if(channel>=slots(a))return;
         if(int field=gestureCCField(cc);field>=0&&a[gestureId(channel,gestureCCs)]){
             int id=gestureId(channel,field);

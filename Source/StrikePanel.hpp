@@ -6,8 +6,9 @@
 // list, the kit file, or any of the sixteen incoming MIDI aim states.
 struct StrikePanel {
     using Contact=foundry::Contact;
+    using Areas=foundry::Areas;
     struct Target {
-        Contact point{Contact::front,64,64};
+        Contact point{Areas::front,64,64};
         int velocity=112;
         bool preview=false;
         int value(int field)const{return field==0?point.x:field==1?point.y:velocity;}
@@ -53,8 +54,9 @@ struct StrikePanel {
         using namespace ui;
         const auto& t=targets[bell];
         g.frame(strikePanel,surface,10);
-        g.button(frontView,"Front",t.point.face==Contact::front);
-        g.button(sideView,"Side",t.point.face==Contact::side);
+        g.button(frontView,"Front",t.point.face==Areas::front);
+        g.button(bendView,"Bend",t.point.face==Areas::bend);
+        g.button(sideView,"Side",t.point.face==Areas::side);
         g.frame(strikeButton,raised,6,amber);
         g.center(strikeButton,"Strike",amber);
         constexpr const char* names[]={"X","Y","Velocity"};

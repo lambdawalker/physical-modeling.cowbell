@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "StrikePanel.hpp"
+#include "vendor/pulso/common/include/pm/midi/file.hpp"
 
 struct Workshop {
     bool modeHover=false,rack=true,picking=false;
@@ -29,13 +30,13 @@ struct Workshop {
         input.cancel();
         if(strikes.press(bell,x,y,input))return true;
         if(ui::focus.contains(x,y)&&!rack)camera.resetView();
-        bool side=ui::sideView.contains(x,y);
-        if(!side&&!ui::frontView.contains(x,y))return false;
+        bool side=ui::sideView.contains(x,y),bend=ui::bendView.contains(x,y);
+        if(!side&&!bend&&!ui::frontView.contains(x,y))return false;
         auto& t=strikes.targets[bell];
-        t.point.face=side?foundry::Contact::side:foundry::Contact::front;
+        t.point.face=side?foundry::Areas::side:bend?foundry::Areas::bend:foundry::Areas::front;
         t.preview=true;
         rack=false;
-        camera.yaw=side?1.57079633f:0.f;camera.pitch=-.12f;camera.zoom=1.17f;
+        camera.yaw=side?1.57079633f:bend?.78539816f:0.f;camera.pitch=-.12f;camera.zoom=1.17f;
         return true;
     }
     foundry::SurfaceStrike tap(foundry::Pick hit,bool muted){
@@ -97,7 +98,8 @@ struct Workshop {
         bool muted=lastKey%5==1||lastKey%5==3;
         const char* name=strokes[lastKey%5];
         if(point.face&&lastKey%5!=4){
-            if(point.face==foundry::Contact::front)name=muted?"Front  /  Muted":"Front  /  Open";
+            if(point.face==foundry::Areas::front)name=muted?"Front  /  Muted":"Front  /  Open";
+            else if(point.face==foundry::Areas::bend)name=muted?"Bend  /  Muted":"Bend  /  Open";
             else name=muted?"Side  /  Muted":"Side  /  Open";
         }else if(mode&&lastKey%5!=4)name=gestureNames[mode];
         g.text(ui::caption.x+90,ui::caption.y+21,name,ui::paper,ui::bold);
@@ -274,6 +276,7 @@ struct Workshop {
     }
     void shape(foundry::Pose& p,int b){
         p.target=contacts[b];
+        p.hovered=pointer.point.face&&b==(rack?pointer.item/5:bell)?pointer.point.face:foundry::Areas::classic;
         auto& t=strikes.targets[b];
         p.preview=b==bell&&t.preview?t.point:foundry::Contact{};
         auto v=a+baseFor(b);auto size=shellSize(v);p.mode=view;p.layout=int(a[layoutId]);p.standType=int(a[standId]);p.exploded=exploded;
@@ -286,7 +289,7 @@ struct Workshop {
         int mode=int(a[gestureId(b)]);
         p.lip=.01f*a[gestureId(b,edgeDepth)];
         if(p.target.face){
-            p.lip*=p.target.lipOverlap(size.length,v[20],a[gestureId(b,lipRadius)],p.angle);
+            p.lip*=foundry::lipOverlap(p.target,size.length,v[20],a[gestureId(b,lipRadius)],p.angle);
         }else if(mode==OriginalHit||mode==HandBloom)p.lip=0;
         else if(mode==AutomaticEdge)p.lip*=std::clamp(1.3f-1.7f*p.position,0.f,1.f);
         p.slide=p.lip*(!p.target.face&&mode==GlancingEdge?1.f:.005f*a[gestureId(b,slideSpeed)]);
@@ -658,10 +661,11 @@ struct Workshop {
             int slot=rack&&pointer.point.face?pointer.item/5:bell;
             char info[48];
             snprintf(info,sizeof info,"%s %d  %s  X %03d  Y %03d",aiming?"AIM":"HIT",
-                     slot+1,point.face==foundry::Contact::front?"FRONT":"SIDE",point.x,point.y);
+                     slot+1,point.face==foundry::Areas::front?"FRONT":
+                            point.face==foundry::Areas::bend?"BEND":"SIDE",point.x,point.y);
             g.text(28,543,info,aiming?teal:amber,mono);
             g.text(274,543,"Drag to rotate  /  Right-click to mute",sand);
-        }else g.text(28,543,threeD?"Click a face  /  Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
+        }else g.text(28,543,threeD?"Click to strike  /  Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
         char status[24];
         snprintf(status,sizeof status,"BELL %d %s",bell+1,a[base()+35]?"MUTED":"ACTIVE");
         g.right(632,543,status,a[base()+35]?amber:teal);

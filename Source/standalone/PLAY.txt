@@ -100,12 +100,14 @@ and briefly displays the bell and articulation over the instrument.
 In a DAW, keyboard shortcuts depend on the host passing letters to the editor.
 
 Use the cube icon in the viewport for a lightweight two-pad view. Right-click either pad for a muted stroke.
-Choose Front or Side beside the keyboard. Drag X, Y and Velocity vertically
+Choose Front, Bend or Side beside the keyboard. Drag the three knobs
 or click a value and press Enter after typing a number. X and Y run from
 0 to 127. Velocity runs from 1 to 127. The teal ring previews your aim.
 Click Strike to play that point. Right-click Strike for a muted hit.
 
-You can also hover over a wall for a crosshair and click it directly.
+Hover over the shell to highlight a playable area in teal. Click to strike.
+Bend covers the entire curve between the two flats. Keep Y steady to move
+around it. Front X 0 meets Bend X 127. Bend X 0 meets Side X 127.
 Right-click to mute. The point becomes the next Strike target for this bell.
 The amber ring follows the last hit as the camera rotates. The editor keeps
 each bell's targets and velocity separate from MIDI input and kit settings.
@@ -113,8 +115,9 @@ Show kit restores the rack. The back, loop, stand and inside are outside
 the working area.
 
 Send CC102 for X (0 left, 127 right in the face view), CC103 for Y (0 mouth,
-127 crown) and CC104 to choose front (0-63) or side (64-127). Any of these
-enables XY. Each incoming channel starts at the center (64,64) of the front.
+127 crown) and CC104 for Front (0-42), Bend (43-84) or Side (85-127).
+Any of the three enables XY. Each channel starts at Front X 64, Y 64.
+Live takes write 0, 64 and 127 for Front, Bend and Side respectively.
 The MIDI note selects the bell as usual. Use the same channel for the note
 and its position controls. The controls stay set for subsequent notes.
 Changes affect future strikes. Rebounds keep the original point. CC20 returns
@@ -125,7 +128,7 @@ In XY the point replaces Classic position and its variation. Use note velocity
 for strength, CC1 for grip and CC21 for angle as usual. Mouth and body notes
 share the position response at the same coordinates. Muted notes still damp
 the shell. The built-in phrases and step patterns use classic placement.
-Live MIDI takes write face, X and Y before each positional note. They use
+Live MIDI takes write area, X and Y before each positional note. They use
 channels 2-14 for bells 1-13 and keep classic hits on channel 1.
 Drag to rotate and scroll to zoom. Escape exits.
 Connect MIDI devices before starting. Linux also exposes an ALSA
@@ -135,7 +138,7 @@ software depth buffer for the standalone viewport.
 Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
 ## Hand Bloom and edge strikes
 
-In Front or Side, click near the open end and work up the wall. The lip
+In any area, click near the open end and work up the wall. The lip
 sound fades as the stick moves out of reach. A larger or more tilted stick
 can catch the edge farther up the wall. On Edge, set Edge proximity to zero
 for a wall-only strike or raise it to blend in the lip where the stick touches

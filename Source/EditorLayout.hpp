@@ -30,7 +30,8 @@ constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
 using pm::ui::Piano;
 constexpr Rect strikePanel{16,638,260,146};
-constexpr Rect frontView{28,650,74,29},sideView{108,650,74,29},strikeButton{188,650,76,29};
+constexpr Rect frontView{28,650,54,29},bendView{87,650,54,29},sideView{146,650,50,29},
+               strikeButton{201,650,63,29};
 constexpr pm::ui::Dial strikeDial(int i){
     int x=65+80*i;
     return {{x-24,706,48,48},{x-35,754,70,23},{}};

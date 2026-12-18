@@ -36,13 +36,13 @@ Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and u
 
 Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The picker and arrows follow alphabetical order, with ES-8 before ES-10. Saved kits keep their original profile numbers. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
 
-To try [XY strikes](#playing-by-position), choose **Front** or **Side** and click the shell. For a local build, see [Linux development](#native-linux-development).
+To try [XY strikes](#playing-by-position), choose **Front**, **Bend** or **Side** and click the shell. For a local build, see [Linux development](#native-linux-development).
 
 ### Hand Bloom and edge strikes
 
 The shared Pulso keyboard shows six phrase keys followed by five keys per bell. Drag the keys or scroll bar to move across a large rack. Selecting a numbered bell brings its keys into view.
 
-For a lip hit, choose **Front** or **Side** and click close to the open end. Move up the wall and listen as the edge sound fades. **Edge** adjusts the stick angle and sliding speed. **Contact** adjusts flex, friction and sensitivity to a second impact.
+For a lip hit, choose **Front**, **Bend** or **Side** and click close to the open end. Move up the wall and listen as the edge sound fades. **Edge** adjusts the stick angle and sliding speed. **Contact** adjusts flex, friction and sensitivity to a second impact.
 
 To hear the hand release, select Bell 1, open **Hand Bloom** and switch it on. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Switch it off and compare. **T** always chokes Bell 1.
 
@@ -94,19 +94,25 @@ See [Linux build options](scripts/linux/README.md) for dependencies, paths and t
 
 ## Playing by position
 
-Choose **Front** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Velocity** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
+Choose **Front**, **Bend** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Velocity** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
 
-You can also click the shell directly. The crosshair follows your pointer, the amber ring marks the last XY hit and the knobs remember the point for a repeat. Each bell has its own audition settings for this editor session. These controls leave incoming MIDI, host automation and saved kits alone. **Classic position** and its variation apply to keyboard and classic MIDI strokes.
+You can also click the shell directly. The area under the crosshair turns teal. The amber ring marks the last XY hit and the knobs remember the point for a repeat. Each bell has its own audition settings for this editor session. These controls leave incoming MIDI, host automation and saved kits alone. **Classic position** and its variation apply to keyboard and classic MIDI strokes.
 
-Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. Only the broad front and adjacent left wall accept XY hits. The loop, interior, rear wall and stand stay outside the playing area.
+Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. The broad front, the rounded bend and the flat left side each have the full X range. Y follows the same height on all three. The loop, interior, rear and stand stay outside the playing area.
+
+![The rounded bend highlighted under the pointer, with the previous hit shown in amber](Screenshots/ES15.png)
+
+To play across the fold, hold Y steady. Start at Front X 64, move down to X 0, switch to Bend X 127 and sweep to X 0. Continue on Side from X 127. Each pair of touching endpoints describes the same physical point and gives the same excitation. Turn off variation for a repeatable comparison.
 
 | Input | Meaning |
 | --- | --- |
-| CC102 | X from 0 to 127, left to right in the chosen face view |
+| CC102 | X from 0 to 127, left to right in the chosen area view |
 | CC103 | Y from 0 at the mouth to 127 just below the clamp |
-| CC104 | 0–63 selects the front, 64–127 selects the side |
+| CC104 | 0–42 Front, 43–84 Bend, 85–127 Side |
 | Note On | Use the existing note map to choose the bell and stroke. Velocity 1–127 sets strength. |
 | CC20 or CC121 | Return this channel to the classic position model. CC20 also sets its original position control. |
+
+Live MIDI takes write CC104 values 0, 64 and 127 for Front, Bend and Side. If you automated the earlier two-area build, use 0 for Front and 127 for Side. Values 43–84 now select Bend. Side X covers only the flat part of the wall.
 
 Any of the three XY controllers enables positional playing. Missing coordinates start at 64 and the default face is front. The next note on the **same MIDI channel** captures the current point. Each of the 16 channels keeps its own position until you change it or reset it. MIDI Learn takes precedence. Mouse strikes do not change MIDI aim.
 
@@ -114,18 +120,23 @@ In XY, the stick automatically catches the rolled lip when it is close enough. S
 
 Use the bell number as the MIDI channel for CC1 (grip), CC21 (angle) and CC105 (tangential velocity). These controls belong to the bell. XY coordinates belong to the incoming note channel. For example, send CC105 on channel 1 to adjust Bell 1 even when you play its notes on channel 10.
 
-[Listen to six strikes](Demos/Surface-XY.wav) or [open the same MIDI sequence](Demos/Surface-XY.mid) in a DAW. The render uses the Original profile at 48 kHz, note 60, velocity 105 and zero variation. It preserves the natural level differences. Start with a fresh instance and keep both MIDI channels and all controllers.
+[Listen to nine strikes](Demos/Surface-XY.wav) or [open the same MIDI sequence](Demos/Surface-XY.mid) in a DAW. The render uses the Original profile at 48 kHz, note 60, velocity 105 and zero variation. It preserves the natural level differences. Start with a fresh instance and keep both MIDI channels and all controllers.
 
-| Start | Wall | X | Y |
+| Start | Area | X | Y |
 | --- | --- | --- | --- |
 | 0 s | Classic placement | — | — |
 | 1 s | Front, near mouth | 64 | 8 |
-| 2 s | Front, near crown | 64 | 95 |
-| 3 s | Side, near crown | 64 | 95 |
-| 4 s | Side, off center | 16 | 95 |
-| 5 s | Front, off center | 16 | 95 |
+| 2 s | Bend, near mouth | 64 | 8 |
+| 3 s | Side, near mouth | 64 | 8 |
+| 4 s | Front | 64 | 95 |
+| 5 s | Bend, near Front | 111 | 95 |
+| 6 s | Bend, center | 64 | 95 |
+| 7 s | Bend, near Side | 16 | 95 |
+| 8 s | Side | 64 | 95 |
 
-XY sets the exact point for each impact, including rebounds. The model blends the profile's mouth and body responses and evaluates signed bending shapes across the selected wall. Each location feeds the same 16 ringing modes. The spatial shapes are an approximation. The existing profile data does not include measured responses at every point. [Playing guide](Source/standalone/PLAY.txt)
+Every hit and rebound drives the same 16 ringing modes. On the bend the contact normal rotates between the signed front and side mode shapes. The center of the fold uses up to 35% more effective contact stiffness, shortening the impact pulse by about 14%. This is a modeling assumption. The profiles do not include measured responses at each location.
+
+[Pulso Common](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/docs/Engines.md) supplies the event queue, MIDI file writer, point encoding and strike physics. Foundry defines the playable mesh, controller map, stiffness and modal response. [Playing guide](Source/standalone/PLAY.txt)
 
 ## Repository
 
