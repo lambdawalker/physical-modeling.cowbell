@@ -59,6 +59,8 @@ The build checks controller routing, strikes, kits and slider ranges. It also co
 
 Pushes to main, pull requests and manual runs build test artifacts. Update `VERSION`, `Source/Foundry.cpp` and the first line of `Source/standalone/PLAY.txt` together. Pushing a matching `vMAJOR.MINOR.PATCH` tag publishes a GitHub Release with all installers, portable packages, the Linux VST3 ZIP and SHA-256 checksums after all platform checks pass. The documentation deploys independently through Pages.
 
+Pushing the tag alone is enough. If you create the release in GitHub first, the workflow keeps its title and notes and uploads the missing files. Rerunning the publish job skips identical assets and stops before uploading if a same-named asset has a different or unavailable SHA-256 digest.
+
 ## Credits
 
 Foundry code uses the [MIT license](LICENSE). Dependencies retain their own licenses. The embedded shaders come from bgfx's cubes example. The optional calibration data in `Source/fit1.txt` derives from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE). Model names identify acoustic references. Foundry is independent of the manufacturers. Private reference recordings, user kits, build products and installed applications stay outside Git.
