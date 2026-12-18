@@ -17,7 +17,7 @@
 <h1>One rack.<br><em>Thirteen bells.</em></h1>
 <p>Shape the ring of a steel campana, a glass bell or a maple shell. Foundry models each strike in real time, from the first contact of the stick to the moment you close your hand.</p>
 <a class="cta" href="#install">Get Foundry ↓</a><a class="link" href="#play">First notes →</a>
-</div><a class="shot" href="Viewport.png"><img src="Viewport.png" width="960" height="580" alt="Foundry showing four bells, microphones, strike controls, and the piano keyboard"></a>
+</div><a class="shot" href="Viewport.png"><img src="Viewport.png" width="1344" height="960" alt="Foundry showing four bells, microphones, strike controls, and the piano keyboard"></a>
 </section>
 <section class="listen" aria-label="Audio demonstrations">
 <div><strong>LISTEN</strong><h2 id="track">Salsa ensemble</h2></div>
@@ -43,7 +43,7 @@
 <tr><td>2</td><td>Y U I O P</td><td>65–69</td></tr>
 <tr><td>3</td><td>A S D F G</td><td>70–74</td></tr>
 <tr><td>4</td><td>H J K L Z</td><td>75–79</td></tr></tbody></table></div>
-<p>Each row plays open mouth, muted body, open body, muted mouth and choke, in order. Click a dim number to extend the rack. Selecting Bell 5, 9 or 13 moves the keyboard to the next group. Click the profile name to choose from 35 shells. The list and arrows follow alphabetical order, with ES-8 before ES-10.</p>
+<p>Each row plays open mouth, muted body, open body, muted mouth and choke, in order. Click a dim number or a piano key marked + to extend the rack. Selecting Bell 5, 9 or 13 moves the letter shortcuts to the next group. Click the profile name to choose from 35 shells. The list and arrows follow alphabetical order, with ES-8 before ES-10.</p>
 <h3>Hear the difference between mouth and body</h3>
 <p>Select Bell 1 and choose <strong>LP ES-13 Claro</strong>. Alternate <kbd>Q</kbd> and <kbd>E</kbd>. Listen for the higher, shorter body tap. Switch to <strong>Herch 9″</strong> and try the same two notes.</p>
 <p>The <a href="Reference-bells.wav">40-second demo</a> plays that pair on each new bell. Hear Pearl at 0:02, CMS at 0:08, Herch at 0:14, La Rosa at 0:20 and the LP Salsa series at 0:26. See <a href="https://github.com/lambdawalker/physical-modeling.cowbell/blob/main/docs/reference-bells.md">all timings and model notes</a>.</p>
@@ -59,6 +59,7 @@
 <div><p>Send controllers on MIDI channel 1 for Bell 1 through channel 13 for Bell 13. The Play panel shows the channel and default assignments. Each controller accepts values from 0 to 127.</p>
 <table><thead><tr><th>Controller</th><th>Parameter</th><th>Range</th></tr></thead><tbody>
 <tr><td>CC 20</td><td>Strike position</td><td>0–100%</td></tr><tr><td>CC 21</td><td>Mallet angle</td><td>0–55°</td></tr><tr><td>CC 1</td><td>Grip</td><td>0–100%</td></tr></tbody></table>
+<p>On Play, amber sliders set the sound and teal sliders control variation between strikes. Use the switch above a teal slider to turn variation off and back on for that setting.</p>
 <p>Position and angle affect the next strike. Move grip while a bell rings to damp its tail. MIDI Learn assignments take priority over the defaults. Clear assignments under More → System to restore them.</p>
 <details><summary>How can I hear the Player controls?</summary><p>Tap <kbd>Q</kbd> repeatedly. Move Alternation from 0% to 100% to hear strong and light strokes in turn. <a href="Alternation-0-100.wav">Listen to six taps at 0%, then six at 100%</a>. Play faster to hear Momentum, or keep a steady run going to hear Fatigue. For Muscle memory, raise Position variation first. Microtiming affects sequenced hits and phrase pads.</p></details>
 <details><summary>How do I route separate tracks?</summary><p>Load Foundry Multi. Stereo pairs 1–4 carry Bells 1–4. Pair 5 is the room return, and pairs 6–14 carry Bells 5–13. If you only hear Bell 1, enable the extra buses or use the stereo Foundry instrument.</p></details>

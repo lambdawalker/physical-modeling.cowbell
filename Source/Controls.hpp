@@ -42,16 +42,6 @@ constexpr Control controls[] = {
 
 constexpr int rows[]={0,1,2,3,9,8,4};
 constexpr int variations[]={10,11,12,7,13,14,15};
-inline int controlAt(int x,int y){
-    if(y<84||y>=406||x<542||x>950)return -1;
-    int row=(y-84)/46;
-    return x>=806?variations[row]:rows[row];
-}
-inline float sliderValue(int i,double x){
-    bool var=i==7||i>=10;
-    const auto& k=controls[i];
-    return k.low+std::clamp(float((x-(var?819:555))/(var?117:222)),0.f,1.f)*(k.high-k.low);
-}
 // The original automation ranges stay fixed. Shell tuning and T60 scale
 // relative to the original 540 Hz, 650 ms reference at the knob defaults.
 // Nominal length, clear opening and stock thickness in mm. See README sources.

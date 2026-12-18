@@ -18,7 +18,7 @@ import logging
 logging.getLogger("fontTools.subset").setLevel(logging.ERROR)
 atlas=Path('font.'+str(os.getpid())+'.tmp')
 with atlas.open('w') as f:
-    for name,style in [('regularFont',''),('heavyFont','-Bold')]:
+    for name,style in [('regularFont',''),('heavyFont','-Bold'),('monoFont','Mono-Bold')]:
         font=ImageFont.truetype('DejaVuSans'+style+'.ttf',16)
         opts=subset.Options()
         opts.hinting=False

@@ -9,7 +9,7 @@
 #include "Shaders.h"
 
 namespace foundry {
-constexpr int W=512,H=336;
+constexpr int W=604,H=376;
 struct Vertex {float x,y,z; uint32_t color;};
 struct Pose {
     int layout=0,standType=0,mount=0,mic=0;
@@ -22,7 +22,9 @@ struct Pose {
     int mode=1,metal=0,stick=0;
     unsigned heat=0;
     float hand=50,length=1,width=1,depth=1,diameter=1,thickness=1,wear=0,scuff=0;
-    float yaw=.48f, pitch=-.47f, zoom=1.f, hit=0, position=.27f, angle=0;
+    static constexpr float initialYaw=.48f,initialPitch=-.47f;
+    float yaw=initialYaw, pitch=initialPitch, zoom=1.f, hit=0, position=.27f, angle=0;
+    void resetView(){yaw=initialYaw;pitch=initialPitch;zoom=1.f;}
     bool vibrate=true;
     float waveAge=0,wavePower=0,ringEnergy=0;
     float pitchRatio=1,decayRatio=1;
@@ -69,12 +71,6 @@ inline void swing(Pose& p,float t,float velocity,bool muted,bool choke){
         float rebound=(muted?1.6f:2.6f)+1.8f*p.hardness*energy;
         p.hit=(1-u)*(1-u)*(1-rebound*u);
     }
-}
-inline int flatPad(int x,int y,bool right){
-    if(y<104||y>=342)return -1;
-    if(x>=22&&x<258)return right?3:0;
-    if(x>=272&&x<508)return right?1:2;
-    return -1;
 }
 struct Mesh {
     std::vector<Vertex> triangles;
@@ -126,8 +122,16 @@ struct Mesh {
         float light=std::max(0.f,.75f*dz-.6f*dx);
         float shine=powf(std::max(0.f,.96f*dz-.28f*dx),18);
         float edge=powf(1-std::min(1.f,fabsf(dz)),3);
-        float value=33+light*47+shine*95+edge*65+24*y+grain;
-        float r=value*.93f,g=value,bv=value*1.08f;
+        float value=32+light*38+shine*54+edge*58+19*(y-offsetY)+grain;
+        // A broad, soft reflection across the brushed steel, with darker
+        // edges where the folded sides turn away from the studio light.
+        if(material!=3&&(pose.metal==0||pose.metal==8)){
+            float across=x-offsetX;
+            float strip=std::max(0.f,1-fabsf(across+.31f+.50f*dx));
+            value=16+light*26+shine*12+edge*39+grain+11*(y-offsetY)
+                  +57*strip*strip*std::max(0.f,dz);
+        }
+        float r=value*.98f,g=value,bv=value*1.11f;
         if(material!=3){
             switch(pose.metal){
             case 3:r=value*.52f+edge*70;g=value*1.31f+edge*110;bv=value*1.56f+edge*130;break;
@@ -150,14 +154,17 @@ struct Mesh {
             r=24+heat*2.5f;g=54+heat;bv=140-heat*.8f;
         }
         if(material==1){r*=.32f;g*=.32f;bv*=.32f;}
-        if(material==2){r+=72;g+=54;bv+=30;}
+        if(material==2){
+            float trim=54+32*shine;
+            r+=trim;g+=trim*.73f;bv+=trim*.55f;
+        }
         if(rack){
-            float fit=std::min(1.f,4.45f/pose.count);
-            float scale=pose.zoom*49*fit/(1-.034f*depth*fit);
+            float fit=std::min(1.f,4.20f/pose.count);
+            float scale=pose.zoom*64*fit/(1-.034f*depth*fit);
             return {u*scale,(height+.39f)*scale,.5f-depth*.072f*fit,
                 0xff000000u|byte(r)|(byte(g)<<8)|(byte(bv)<<16)};
         }
-        float scale=pose.zoom*76/(1-.062f*depth);
+        float scale=pose.zoom*94/(1-.062f*depth);
         height+=.41f;
         return {(u*.95f+height*.31f)*scale, (height*.95f-u*.31f)*scale,
                 .5f-depth*.16f,0xff000000u|byte(r)|(byte(g)<<8)|(byte(bv)<<16)};
@@ -181,12 +188,15 @@ struct Mesh {
             Vec n=u*cosf(a)+v*sinf(a),q=center+n*radius;
             auto vert=point(q.x,q.y,q.z,0,0,0,3);
             float light=std::clamp(.46f-.36f*n.x+.43f*n.y+.45f*n.z,0.f,1.f);
-            float k=finish==1?17+37*light:finish==2?174+81*light:44+112*light+94*powf(light,9);
+            float specular=powf(std::max(0.f,1-std::abs(light-.86f)*4),3);
+            float k=finish==1?16+32*light+68*specular:finish==2?174+81*light:
+                    12+46*light+190*specular+158*powf(light,28);
             vert.color=0xff000000|byte(k)|(byte(k*(finish==2?.65f:1.04f))<<8)|(byte(k*(finish==2?.35f:1.09f))<<16);
             return vert;
         };
         for(int j=0;j<10;j++)quad(side(from,j),side(to,j),side(to,j+1),side(from,j+1));
     }
+    static constexpr float micRail=-2.02f;
     void stand(){
         float rail=std::max(1.f,pose.count*1.01f);
         tube({-rail,1.65f,-.48f},{rail,1.65f,-.48f},.074f+.012f*pose.standType);
@@ -200,9 +210,9 @@ struct Mesh {
             tube({0,y,-.48f},{.24f,y,-.48f},.041f);
             tube({.23f,y-.075f,-.48f},{.23f,y+.075f,-.48f},.04f,1);
         }
-        // Lower rail carries four independently adjustable microphone clips.
-        tube({.72f-rail,-1.44f,-.48f},{rail-.72f,-1.44f,-.48f},.044f);
-        tube({0,-1.55f,-.48f},{0,-1.33f,-.48f},.135f,1);
+        // The lower rail carries one adjustable microphone clip per bell.
+        tube({.72f-rail,micRail,-.48f},{rail-.72f,micRail,-.48f},.044f);
+        tube({0,micRail-.11f,-.48f},{0,micRail+.11f,-.48f},.135f,1);
         for(Vec foot:{Vec{-1.52f,-2.68f,.22f},Vec{1.52f,-2.68f,.22f},Vec{0,-2.68f,-1.65f}}){
             Vec top{0,-1.75f,-.48f};
             tube(top,foot,.056f);tube({0,-2.32f,-.48f},top+(foot-top)*.58f,.028f);
@@ -212,17 +222,21 @@ struct Mesh {
     void build(Pose p){
         triangles.clear();rack=p.group!=nullptr;tilted=false;offsetX=offsetY=0;
         if(!rack){single(p);return;}
-        pose=p;pose.yaw-=.07f;pose.pitch+=.64f;
+        pose=p;pose.yaw-=.78f;pose.pitch+=.375f;
         stand();
         for(int b=0;b<pose.count;b++){
             Pose q=p.group[b];q.yaw=pose.yaw;q.pitch=pose.pitch;q.zoom=p.zoom;q.count=p.count;
             pose=q;offsetX=(b-(p.count-1)*.5f)*2.02f;offsetY=1.23f-q.length+(q.layout==1?(b%2?.17f:-.24f):q.layout==2?(b==0||b==p.count-1?.14f:-.25f):0);
             if(q.mount!=1){
-            float top=1.65f-offsetY;
-            tube({-.14f,top,-.48f},{.14f,top,-.48f},.123f,1);
-            tube({0,top,-.48f},{0,top,0},.06f);
-            tube({0,top+.06f,0},{0,q.length,0},q.mount==2?.014f:.054f);
-            tube({0,q.length,0},{0,q.length+.09f,0},.147f,b==p.selected?2:1);
+                float top=1.65f-offsetY;
+                tube({-.14f,top,-.48f},{.14f,top,-.48f},.123f,1);
+                tube({0,top,-.48f},{0,top,0},.06f);
+                tube({0,top-.09f,-.48f},{0,top+.18f,-.48f},.108f,1);
+                tube({-.15f,top+.16f,-.48f},{.15f,top+.16f,-.48f},.05f,1);
+                tube({0,top-.12f,0},{0,top+.12f,0},.108f,1);
+                tube({0,top,0},{0,top,.14f},.046f);
+                tube({0,top+.06f,0},{0,q.length,0},q.mount==2?.014f:.054f);
+                tube({0,q.length+.07f,0},{0,q.length+.17f,0},.122f,b==p.selected?2:1);
             }
             auto begin=triangles.size();
             tilted=true;single(q);tilted=false;
@@ -233,10 +247,9 @@ struct Mesh {
         micBegin=triangles.size();
         // Offset the capsule toward the player, below the opening and
         // outside the striking path. Compress long distances for display.
-        float side=offsetX>0?1.f:-1.f;
         Vec target{0,-pose.length,.08f*pose.depth};
-        Vec radial=Vec{side*.43f,-.83f,tilted?-.20f:.41f}.unit();
-        Vec tangent=Vec{side*.83f,.43f,0}.unit();
+        Vec radial=Vec{-.43f,-.83f,tilted?-.20f:.41f}.unit();
+        Vec tangent=Vec{-.83f,.43f,0}.unit();
         float angle=pose.micAngle*.017453293f;
         Vec axis=radial*cosf(angle)+tangent*sinf(angle);
         Vec across=tangent*cosf(angle)-radial*sinf(angle);
@@ -254,11 +267,11 @@ struct Mesh {
         }
         if(rack){
             Vec clip=capsule+axis*.48f;
-            Vec elbow{clip.x,clip.y,-.48f};
-            float mount=-1.44f-offsetY;
+            float mount=micRail-offsetY;
+            Vec elbow{clip.x,mount,clip.z};
             tube({-.09f,mount,-.48f},{.09f,mount,-.48f},.078f,1);
-            tube({0,mount,-.48f},elbow,.033f);
-            tube(elbow,clip,.032f);
+            tube({0,mount,-.48f},elbow,.033f,1);
+            tube(elbow,clip,.037f,1);
             tube(elbow,elbow+Vec{0,0,.13f},.06f,1);
             tube(clip-axis*.045f,clip+axis*.045f,.105f,1);
         }
@@ -296,8 +309,8 @@ struct Mesh {
                 float shine=powf(light,12);
                 float value=18+48*light+26*shine;
                 switch(l.finish){
-                case grille:value=44+light*(((i+j)&1)?170:61)+27*shine;break;
-                case chrome:value=65+130*light+65*shine;break;
+                case grille:value=23+light*(((i+j)&1)?72:26)+22*shine;break;
+                case chrome:value=32+92*light+110*shine;break;
                 case rubber:value=12+24*light;break;
                 case band:value=125+128*light;break;
                 case paint:break;
@@ -312,7 +325,7 @@ struct Mesh {
         }
         // Route a flexible lead away from the bell with a tangent at the boot.
         Vec boot=capsule+axis*.78f,prev=boot;
-        Vec end=rack?Vec{0,-1.44f-offsetY,-.48f}:Vec{-3.6f,-3.2f,0};
+        Vec end=rack?Vec{0,micRail-offsetY,-.48f}:Vec{-3.6f,-3.2f,0};
         for(int i=1;i<=8;i++){
             float t=i/8.f;
             Vec next=boot+(end-boot)*(t*t)+axis*(1.05f*t*(1-t));
@@ -325,11 +338,12 @@ struct Mesh {
         const float aim=pose.body ? -.30f+.28f*pose.position : -.16f+.52f*pose.position;
         // Rounded rectangular cross-sections with a folded lip and hollow interior.
         struct Ring {float y,w,d; int material;};
+        constexpr float corner=.20f;
         auto bell=[&](Ring q,int i){
             int k=(i%40)/10;
             float angle=(k+(i%10)/9.f)*1.57079633f;
             float x=cosf(angle),z=sinf(angle);
-            float radius=.095f;
+            float radius=std::min(corner,q.d*.9f);
             float grain=3*sinf(i*173.f+q.y*61);
             if(pose.exploded&&q.y<-.91f)q.y-=.2f;
             return point((k==0||k==3?1:-1)*(q.w-radius)+radius*x,q.y,
@@ -340,7 +354,7 @@ struct Mesh {
             {.45,.51,.28,0},{-.2,.675,.36,0},{-.91,.85,.45,0},
             {-.94,.865,.456,2},{-.98,.865,.456,2},{-1,.85,.445,2},
             {-1,.813,.408,2},{-.945,.81,.408,1},{.89,.36,.18,1}};
-        // Subdivide only the struck face during the transient. Displace vertices
+        // Subdivide the front for the steel reflection and impact waves. Displace vertices
         // in shell coordinates, so the crests rotate and depth-test with the steel.
         for(int j=12;j<15;j++){
             rings[j].w+=.037f-pose.thickness/(95*pose.width);
@@ -350,15 +364,20 @@ struct Mesh {
         float travel=pose.waveAge*std::clamp(2.7f+.0011f*pose.hz*pose.pitchRatio,2.9f,4.1f);
         float wavelength=.31f-.08f*pose.hardness;
         auto front=[&](Ring top,Ring bottom){
-            int columns=rack?18:48;
-            int rows=std::max(1,int((rack?13:34)*(top.y-bottom.y)+.5f));
+            int columns=rippling?(rack?18:48):12;
+            int rows=rippling?std::max(1,int((rack?13:34)*(top.y-bottom.y)+.5f)):1;
             std::array<Vertex,49> last,next;
             for(int j=0;j<=rows;j++){
                 float t=float(j)/rows,py=top.y+t*(bottom.y-top.y);
-                float width=top.w+t*(bottom.w-top.w)-.095f;
+                float width=top.w+t*(bottom.w-top.w)-corner;
                 float depth=top.d+t*(bottom.d-top.d);
                 for(int i=0;i<=columns;i++){
                     float px=width*(2.f*i/columns-1),dx=px-aim,dy=py-y;
+                    if(!rippling){
+                        next[i]=point(px,py,depth,0,1,1.5f*sinf(px*53+py*67),top.material);
+                        if(j&&i)quad(last[i-1],last[i],next[i],next[i-1]);
+                        continue;
+                    }
                     float radius=sqrtf(dx*dx+dy*dy);
                     float behind=(travel-radius)/wavelength;
                     float phase=6.2831853f*behind;
@@ -392,7 +411,7 @@ struct Mesh {
             if(j==9)lipBegin=triangles.size();
             if(pose.exploded&&(j==9||j==13))continue;
             for(int i=0;i<40;i++){
-                if(i==9&&j>=6&&j<=11&&rippling)front(rings[j-1],rings[j]);
+                if(i==9&&j>=6&&j<=11&&(rippling||(!pose.exploded&&(pose.metal==0||pose.metal==8))))front(rings[j-1],rings[j]);
                 else quad(bell(rings[j-1],i),bell(rings[j-1],i+1),bell(rings[j],i+1),bell(rings[j],i));
             }
         }
@@ -417,13 +436,19 @@ struct Mesh {
         // touches the outer steel surface and the shaft angles away from it.
         float h=pose.hit;
         float z=pose.body ? .404f-.12f*y : .538f;
-        float rest=.48f+.15f*(pose.position-.27f);
+        float rest=(rack?.18f:.48f)+.15f*(pose.position-.27f);
         float tx=rest+(aim-rest)*h;
         // Lead with the wrist on body strokes so the long grip clears the rim.
         if(pose.body && h>0)tx-=.32f*h*(1-h);
         float ty=-.87f+(y+.87f)*h;
-        float tz=1.10f+(z-1.10f)*h;
+        float restZ=rack?.88f:1.10f;
+        float tz=restZ+(z-restZ)*h;
         float tilt=.325f+h*(pose.body?.72f:.36f), sweep=.08f+.22f*pose.angle+(.48f+(pose.body?.17f:.39f)*pose.angle)*h;
+        if(rack){
+            // Approach the angled rack from the player side, below the lip.
+            tilt=2.50f-.21f*h;
+            sweep=-.46f+.22f*pose.angle+(pose.body?.99f:.67f)*h;
+        }
         float a=cosf(tilt),b=sinf(tilt),c=cosf(sweep),d=sinf(sweep);
         // A raised, beveled circular marker centered on the mallet's contact.
         // Its lower arc can straddle the open lip. The waves stay on the metal.

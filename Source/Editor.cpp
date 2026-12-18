@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include <vector>
 #ifdef FOUNDRY_PORTABLE_UI
 #include <array>
 #include <algorithm>
@@ -28,18 +29,56 @@ using Clock=std::chrono::steady_clock;
 #include "SoftwareCanvas.hpp"
 #else
 Renderer renderer;
-constexpr unsigned cream=0xf7ebd9, amber=0xffab62, muted=0xaaa69e;
-void color(cairo_t* c,unsigned rgb){
-    cairo_set_source_rgb(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.);
-}
-void box(cairo_t* c,int x,int y,int w,int h,unsigned rgb){
-    color(c,rgb);cairo_rectangle(c,x,y,w,h);cairo_fill(c);
-}
-void text(cairo_t* c,int x,int y,const char* s,int size,unsigned rgb,bool bold=false){
-    cairo_select_font_face(c,"DejaVu Sans",CAIRO_FONT_SLANT_NORMAL,
-                           bold?CAIRO_FONT_WEIGHT_BOLD:CAIRO_FONT_WEIGHT_NORMAL);
-    cairo_set_font_size(c,size);color(c,rgb);cairo_move_to(c,x,y);cairo_show_text(c,s);
-}
+struct CairoPainter final : ui::Painter {
+    cairo_t* c;
+    explicit CairoPainter(cairo_t* context):c(context){}
+    void color(unsigned rgb){
+        cairo_set_source_rgb(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.);
+    }
+    void fill(ui::Rect r,unsigned rgb,int radius=0) override {
+        if(r.w<=0||r.h<=0)return;
+        color(rgb);
+        if(radius<=0)cairo_rectangle(c,r.x,r.y,r.w,r.h);
+        else{
+            double rad=std::min(double(radius),.5*std::min(r.w,r.h));
+            constexpr double halfPi=1.5707963267948966;
+            cairo_new_sub_path(c);
+            cairo_arc(c,r.x+r.w-rad,r.y+rad,rad,-halfPi,0);
+            cairo_arc(c,r.x+r.w-rad,r.y+r.h-rad,rad,0,halfPi);
+            cairo_arc(c,r.x+rad,r.y+r.h-rad,rad,halfPi,2*halfPi);
+            cairo_arc(c,r.x+rad,r.y+rad,rad,2*halfPi,3*halfPi);
+            cairo_close_path(c);
+        }
+        cairo_fill(c);
+    }
+    void line(int x,int y,int x2,int y2,unsigned rgb,double weight) override {
+        color(rgb);cairo_set_line_width(c,weight);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
+        cairo_move_to(c,x,y);cairo_line_to(c,x2,y2);cairo_stroke(c);
+    }
+    void font(ui::Type type){
+        cairo_select_font_face(c,type==ui::mono?"DejaVu Sans Mono":"DejaVu Sans",CAIRO_FONT_SLANT_NORMAL,
+                               type==ui::regular?CAIRO_FONT_WEIGHT_NORMAL:CAIRO_FONT_WEIGHT_BOLD);
+        cairo_set_font_size(c,ui::sizes[type]);
+    }
+    int measure(const char* s,ui::Type type) override {
+        font(type);
+        cairo_text_extents_t extents{};
+        cairo_text_extents(c,s,&extents);
+        return int(std::lround(extents.x_advance));
+    }
+    void text(int x,int y,const char* s,unsigned rgb,ui::Type type=ui::regular) override {
+        font(type);color(rgb);cairo_move_to(c,x,y);cairo_show_text(c,s);
+    }
+    void backdrop(){
+        auto r=ui::stage;
+        double x=r.x+r.w*.49,y=r.y+r.h*.41;
+        auto grad=cairo_pattern_create_radial(x,y,0,x,y,r.w*.6);
+        cairo_pattern_add_color_stop_rgb(grad,0,17/255.,35/255.,42/255.);
+        cairo_pattern_add_color_stop_rgb(grad,1,8/255.,13/255.,16/255.);
+        cairo_set_source(c,grad);cairo_rectangle(c,r.x,r.y,r.w,r.h);
+        cairo_fill(c);cairo_pattern_destroy(grad);
+    }
+};
 #endif
 class Editor final : public UI {
     Canvas view() const {return {int(getWidth()),int(getHeight())};}
@@ -53,7 +92,7 @@ class Editor final : public UI {
     Renderer::Surface viewport;
 #endif
     Clock::time_point start{},lastFrame{};
-    int profile=0,active=-1,slider=-1,downX=0,downY=0;
+    int active=-1,slider=-1,downX=0,downY=0;
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
@@ -61,7 +100,7 @@ class Editor final : public UI {
         if(discrete(i))v=clean(i,v);
         if(wk.a[i]==v)return;
         wk.a[i]=v;
-        if(i==slotsId){wk.clampSelection();values=wk.values();profile=int(values[6]);active=-1;preview();dirty=true;}
+        if(i==slotsId){wk.clampSelection();values=wk.values();active=-1;preview();dirty=true;}
         if(slotOf(i)<0){
             if((i>=extension&&i<=layoutId)||i>=extraParts)dirty=true;
             if(i<cpuMeter||i==slotsId||(i>=extraParts&&i<extraGrid)||wk.page>=12||wk.compact)repaint();
@@ -77,7 +116,7 @@ class Editor final : public UI {
         if(i==16){pose.response(unsigned(v));return;}
         if(i==17){pose.ring(unsigned(v));return;}
         if(i==6){
-            profile=std::clamp(int(v+.5f),0,bellCount-1);repaint();
+            dirty=true;repaint();
         }else if(i==5){
             int code=int(std::lround(v));
             if(code && ((code>>7)&7)<5){
@@ -115,7 +154,7 @@ class Editor final : public UI {
         if(note>=phraseBase){
             int midi=noteForAction(wk.a,note);sendNote(0,midi,115);sendNote(0,midi,0);return;
         }
-        wk.bell=note/5;wk.clampSelection();values=wk.values();profile=int(values[6]);
+        wk.bell=note/5;wk.clampSelection();values=wk.values();
         active=-1;preview();play(note%5);
     }
     bool held[71]{};
@@ -159,7 +198,7 @@ class Editor final : public UI {
         float best=1;int hit=-1;
         for(unsigned i=0;i<mesh.triangles.size();i+=3){
             auto a=mesh.triangles[i],b=mesh.triangles[i+1],c=mesh.triangles[i+2];
-            float dx=x-266-a.x,dy=224-y-a.y;
+            float dx=x-ui::stage.cx()-a.x,dy=ui::stage.cy()-y-a.y;
             float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
             if(fabsf(det)<.001f)continue;
             float u=(dx*(c.y-a.y)-dy*(c.x-a.x))/det;
@@ -179,38 +218,34 @@ class Editor final : public UI {
                 wk.micDrag=-1;return true;
             }
             if(slider>=0){editParameter(slider,false);slider=-1;}
-            if(dragging&&!rotated){
+            if(dragging&&!rotated&&ui::stage.contains(x,y)){
                 int hit=pick(x,y);
                 if(hit>=0&&hit<phraseBase){
                     if(wk.rack){
-                        wk.bell=hit/5;wk.clampSelection();hit%=5;values=wk.values();profile=int(values[6]);active=-1;preview();
+                        wk.bell=hit/5;wk.clampSelection();hit%=5;values=wk.values();active=-1;preview();
                     }
                     play(e.button==3?(hit==0?3:1):hit);
                 }
             }
             dragging=false;return true;
         }
-        if(wk.click(x,y,threeD,[&](int i,float v){
+        auto write=[&](int i,float v){
             if(wk.a[i]==v)return;
             wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
-        })){
-            values=wk.values();profile=int(values[6]);active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
+        };
+        if(wk.click(x,y,threeD,write,e.button==3)){
+            values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
             preview();repaint();return true;
         }
-        if(y>=446){int note=wk.pianoAt(x,y);if(note>=0)playKey(note);return true;}
-        if(wk.at(x,y)>=0){
-            slider=wk.at(x,y);editParameter(slider,true);change(x);return true;
+        if(int note=wk.pressPiano(x,y,write);note>=0){playKey(note);return true;}
+        if(int target=wk.at(x,y);target>=0){
+            slider=target;editParameter(slider,true);change(x);return true;
         }
-        if(y>=10&&y<44&&x>=153&&x<396){
-            profile=stepProfile(profile,x<187||e.button==3?-1:1);
-            int id=wk.base()+6;values[6]=profile;editParameter(id,true);setParameterValue(id,profile);editParameter(id,false);dirty=true;
-            repaint();return true;
-        }
-        if(vibrationButton.contains(x,y)){
+        if(ui::vibration.contains(x,y)){
             pose.vibrate=!pose.vibrate;
             pose.vibration=0;dirty=true;repaint();return true;
         }
-        if(modelButton.contains(x,y)){
+        if(ui::model.contains(x,y)){
             threeD=!threeD;
 #ifndef FOUNDRY_PORTABLE_UI
             if(threeD)renderer.open();else renderer.close(&viewport);
@@ -219,17 +254,17 @@ class Editor final : public UI {
             preview();dirty=true;repaint();return true;
         }
         if(!threeD){
-            int pad=flatPad(x,y,e.button==3);
+            int pad=wk.flatPad(x,y,e.button==3);
             if(pad>=0)play(pad);
             return pad>=0;
         }
-        if(x>=422&&x<=518&&y>=55&&y<86){
-            pose.yaw=.48f;pose.pitch=-.47f;pose.zoom=1;dirty=true;repaint();return true;
+        if(ui::resetView.contains(x,y)){
+            pose.resetView();dirty=true;repaint();return true;
         }
-        if(x<530&&y>=56&&y<392){
+        if(ui::stage.contains(x,y)){
             int item=pick(x,y);
             if(item>=100){
-                wk.bell=wk.micDrag=item-100;values=wk.values();profile=int(values[6]);wk.page=9;
+                wk.bell=wk.micDrag=item-100;values=wk.values();wk.page=9;
                 for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,true);
                 downX=x;downY=y;preview();repaint();return true;
             }
@@ -256,7 +291,7 @@ class Editor final : public UI {
         downX=x;downY=y;dirty=true;return true;
     }
     bool onScroll(const ScrollEvent& e) override {
-        if(!threeD||view().localX(e.pos.getX())>530)return false;
+        if(!threeD||wk.picking||!ui::stage.contains(view().localX(e.pos.getX()),view().localY(e.pos.getY())))return false;
         pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
         dirty=true;return true;
     }
@@ -266,7 +301,7 @@ class Editor final : public UI {
         if(canvas.w<2||canvas.h<2)return;
         display.paint(canvas,wk,pose,active,threeD);
         auto& screen=display.screen;
-        glClearColor(.086f,.09f,.098f,1);
+        glClearColor(17.f/255,19.f/255,21.f/255,1);
         glClear(GL_COLOR_BUFFER_BIT);
         glDisable(GL_BLEND);
         glMatrixMode(GL_PROJECTION);glLoadIdentity();
@@ -281,70 +316,49 @@ class Editor final : public UI {
     void onCairoDisplay(const CairoGraphicsContext& context) override {
         auto c=context.handle;
         auto canvas=view();
+        if(canvas.w<2||canvas.h<2)return;
         cairo_save(c);
-        color(c,0x161719);cairo_paint(c);
+        CairoPainter g(c);
+        g.color(ui::background);cairo_paint(c);
         cairo_translate(c,canvas.x(),canvas.y());
         cairo_scale(c,canvas.scale(),canvas.scale());
-        box(c,0,54,530,354,0x202225);
-        box(c,530,54,430,354,0x1c1d20);
-        auto grad=cairo_pattern_create_radial(237,225,15,237,225,265);
-        cairo_pattern_add_color_stop_rgb(grad,0,.32,.31,.29);
-        cairo_pattern_add_color_stop_rgba(grad,1,.15,.15,.15,0);
-        cairo_set_source(c,grad);cairo_rectangle(c,0,54,530,354);cairo_fill(c);cairo_pattern_destroy(grad);
-        wk.scene(pose);
-        double sx=1,sy=1;
-        cairo_surface_get_device_scale(cairo_get_target(c),&sx,&sy);
-        double dx=W,dy=H;
-        cairo_user_to_device_distance(c,&dx,&dy);
-        int width=std::max(1,int(std::lround(dx*sx)));
-        int height=std::max(1,int(std::lround(dy*sy)));
-        if(threeD&&(viewport.w!=width||viewport.h!=height))dirty=true;
-        if(dirty){
-            if(threeD)pixels.resize(size_t(width)*height);
-            available=threeD&&renderer.draw(pose,pixels.data(),width,height,&viewport);
-            dirty=false;lastFrame=Clock::now();
-        }
-        if(!threeD){
-            for(int i=0;i<2;i++){
-                int x=22+i*250;
-                bool lit=active==2*i||active==(i?1:3);
-                box(c,x,104,236,238,lit?amber:0x343639);
-                box(c,x,104,236,3,amber);
-                text(c,x+22,213,i?"BODY":"MOUTH",17,lit?0x161719:cream,true);
-                text(c,x+22,245,i?"High tap":"Low accent",14,lit?0x161719:muted);
+        wk.background(g,active,threeD);
+        if(threeD&&!wk.picking){
+            g.backdrop();
+            double sx=1,sy=1;
+            cairo_surface_get_device_scale(cairo_get_target(c),&sx,&sy);
+            double dx=W,dy=H;
+            cairo_user_to_device_distance(c,&dx,&dy);
+            int width=std::max(1,int(std::lround(dx*sx)));
+            int height=std::max(1,int(std::lround(dy*sy)));
+            if(dirty||viewport.w!=width||viewport.h!=height){
+                wk.scene(pose);
+                pixels.resize(size_t(width)*height);
+                available=renderer.draw(pose,pixels.data(),width,height,&viewport);
             }
-        }else if(available){
-            auto image=cairo_image_surface_create_for_data(reinterpret_cast<unsigned char*>(pixels.data()),
-                        CAIRO_FORMAT_ARGB32,width,height,width*4);
-            cairo_surface_set_device_scale(image,double(width)/W,double(height)/H);
-            cairo_set_source_surface(c,image,10,56);cairo_paint(c);cairo_surface_destroy(image);
-        }else text(c,120,220,"3D unavailable  /  Use the piano below",14,cream);
-        text(c,22,35,"FOUNDRY",22,cream,true);
-        box(c,153,10,243,34,0x303135);
-        text(c,162,33,"<",16,amber,true);
-        text(c,189,32,bells[profile].name,14,cream,true);
-        text(c,373,33,">",16,amber,true);
-
-        if(threeD)text(c,442,77,"Reset view",12,cream);
-        text(c,20,395,threeD?"Drag to rotate     /     Scroll to zoom     /     Right-click to mute":"Click to play     /     Right-click to mute",12,muted);
-        wk.draw(
-              [&](int x,int y,int w,int h,unsigned rgb){box(c,x,y,w,h,rgb);},
-              [&](int x,int y,const char* s,unsigned rgb,bool bold){text(c,x,y,s,14,rgb,bold);},
-              pose,active>=0&&active!=4,threeD);
+            if(available){
+                auto image=cairo_image_surface_create_for_data(reinterpret_cast<unsigned char*>(pixels.data()),
+                            CAIRO_FORMAT_ARGB32,width,height,width*4);
+                cairo_surface_set_device_scale(image,double(width)/W,double(height)/H);
+                cairo_set_source_surface(c,image,ui::stage.x,ui::stage.y);cairo_paint(c);cairo_surface_destroy(image);
+            }else g.center(ui::stage,"3D unavailable  /  Use the piano below",ui::paper);
+        }
+        wk.draw(g,pose,active>=0&&active!=4,threeD);
         float alpha=wk.opacity();
         if(alpha>0){
-            cairo_save(c);cairo_rectangle(c,145,Workshop::captionY,240,32);cairo_clip(c);cairo_push_group(c);
-            wk.caption([&](int x,int y,int w,int h,unsigned rgb){box(c,x,y,w,h,rgb);},
-                       [&](int x,int y,const char* s,unsigned rgb,bool bold){text(c,x,y,s,15,rgb,bold);});
+            auto r=ui::caption;
+            cairo_save(c);cairo_rectangle(c,r.x,r.y,r.w,r.h);cairo_clip(c);cairo_push_group(c);
+            wk.caption(g);
             cairo_pop_group_to_source(c);cairo_paint_with_alpha(c,alpha);cairo_restore(c);
         }
-        lastFrame=Clock::now();
+        dirty=false;lastFrame=Clock::now();
         cairo_restore(c);
     }
 #endif
 public:
-    Editor():UI(960,580){
-        setGeometryConstraints(768,464,true,false,false);
+    Editor():UI(Canvas::width,Canvas::height){
+        static_assert(Canvas::width==DISTRHO_UI_DEFAULT_WIDTH&&Canvas::height==DISTRHO_UI_DEFAULT_HEIGHT);
+        setGeometryConstraints(Canvas::width*3/4,Canvas::height*3/4,true,false,false);
         preview();
 #ifndef FOUNDRY_PORTABLE_UI
         renderer.open();
