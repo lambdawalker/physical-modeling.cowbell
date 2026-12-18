@@ -1,0 +1,521 @@
+#pragma once
+#include <cstdint>
+#include <cmath>
+#include <chrono>
+#include <vector>
+#include <algorithm>
+constexpr double pi = 3.141592653589793;
+#include "Controls.hpp"
+#include "Barrio.hpp"
+// Approximate shell modes. The broad and narrow faces give two strong
+// low modes. Higher bending modes lose energy faster.
+struct Mode { double ratio, strength, lifetime; int order; };
+constexpr Mode modes[] = {
+    {1,1,1,1},{1.487,.88,.83,2},{1.525,.15,.47,2},
+    {2.19,.25,.43,3},{2.74,.32,.31,4},{3.36,.29,.24,3},
+    {3.97,.24,.19,5},{4.31,.19,.22,4},{5.16,.22,.14,6},
+    {6.24,.17,.12,5},{7.51,.19,.09,7},{8.29,.17,.08,6},
+    {9.87,.15,.064,8},{11.6,.14,.051,9},{13.27,.13,.04,10},
+    {15.51,.12,.034,11}
+};
+struct Resonator {
+    double x=0,v=0,c=0,s=0,drive=0;
+    double step(double force,double grip) {
+        v += drive*force;
+        const double next = c*x+s*v;
+        v = grip*(c*v-s*x);
+        return x=next*grip;
+    }
+};
+struct Voice {
+    float *p,*g,*measurement;
+    int rise=0,riseLength=0;
+    int after=0,afterNote=0;double afterVelocity=0;
+    int awake=0,bounce=0,wait=0,pending=0;
+    unsigned repeat=0;
+    double hand=0,energy=0,previousSample=0,lastVelocity=0,remembered[2]{},memory=0,queuedVelocity=0;
+    uint64_t age=0;
+    float *ext=nullptr,*all=nullptr;double rebound=0;
+    void reset(float* values,int slot){
+        all=values;ext=values+part(slot);p=values+baseFor(slot);g=values+global;measurement=values+cal;
+    }
+    double tuneScale=1,timeScale=1,gripOffset=0;
+    unsigned response=0,ring=0;
+    int profile=0,previous=-1;
+    unsigned hitCode=0;
+    Resonator bank[16];
+    double impacts[512][16]={};
+    unsigned cursor=0;
+    double coupling[16]={}, damping[16]={};
+    double choke=1;
+    // Each instance has a reproducible gesture sequence, independent of block size.
+    uint32_t seed=0x7a5193du;
+    double drift=0;
+    int lastNote=56;
+    double noise(){
+        seed^=seed<<13; seed^=seed>>17; seed^=seed<<5;
+        return double(seed)/2147483648.-1.;
+    }
+    bool nativeBarrio()const{return bells[profile].barrio&&!(p[36]&&measurement[1]>0);}
+    void damp(int note,double rate){
+        lastNote=note;
+        bool held=note==57 || note==59;
+        double mountLoss=mountFor(profile,ext)==0?(ext[tensionId]-45)*.024+(ext[padId]-35)*.014:
+            mountFor(profile,ext)==1?1.5+32*std::exp(-double(age)/(rate*.001*ext[releaseId])):-.65;
+        // The fitted losses already include most of the player's hand damping.
+        if(nativeBarrio()&&mountFor(profile,ext)==1)mountLoss*=.16;
+        mountLoss+=ext[dentId]*.004*1;
+        const double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
+        for(unsigned i=0;i<16;i++){
+            // A wrapping hand absorbs more of the broad-face vibration.
+            const double loss=(nativeBarrio()&&i<5?54.:i==0?46.:i<3?29.:15.)*grip*grip*(1+.85*std::sin((p[30]-50)*.03*modes[i].order));
+            const double touch=held ? 6.907755/(bells[profile].mute*(i==0?.058:.14)) : 0.;
+            damping[i]=note==60?choke:std::exp(-std::max(0.,loss+touch+mountLoss)/rate);
+        }
+    }
+    void excite(int note,double position,double angle){
+        const bool body=note==57||note==58;
+        for(unsigned i=0;i<16;i++){
+            double phase=modes[i].order*(body?.62+.45*position:position);
+            double normal=body?(i==0?.055:i<3?.25:.95*bells[profile].bodyGain)*std::cos(phase)
+                              :.18+.82*std::cos(phase);
+            if(nativeBarrio()){
+                auto& m=barrioModes[i];
+                double offset=position-.27*.4*pi;
+                double phi=offset*(1.+.26*modes[i].order);
+                normal=(body?1.77*m.body:1.85*m.mouth)*(std::cos(phi)+.32*std::sin(phi*(i%2?1:-1)));
+            }
+            // An angled blow drives a smaller normal impulse and more lateral motion.
+            coupling[i]=normal*std::cos(angle)+(nativeBarrio()?.45*normal:.30)*std::sin(angle)*std::sin(phase);
+        }
+    }
+    double prevGrip=-1;
+    double prevHz=0,prevDecay=0,prevRate=0,gain=0;
+    void configure(double rate) {
+        if(prevGrip==p[8] && previous==profile && prevHz==p[0] && prevDecay==p[1] && prevRate==rate) return;
+        previous=profile;prevGrip=p[8];
+        const auto& shell=bells[profile];auto mat=materials[materialOf(p)];
+        // Approximate sheet mass from the shell perimeter. Keep measured
+        // amplitude ratios independent of the factory profile.
+        const double responseScale=p[36]&&measurement[1]>0?1.:
+            std::sqrt(bells[0].size.stock()/(shellSize(p).stock()*mat.density));
+        const double hz=displayed(0,p[0],profile)*tuneScale,seconds=displayed(1,p[1],profile)*timeScale;
+        prevHz=p[0]; prevDecay=p[1]; prevRate=rate;
+        choke=std::exp(-6.907755/(rate*.018));
+        for(unsigned i=0;i<16;++i) {
+
+            auto& r=bank[i];
+            const auto& m=modes[i];
+            // Keep the doublet close while changing the spacing of bending modes.
+            const double ratio=nativeBarrio()?barrioModes[i].hz/shell.hz:i==0?1.:i==1?shell.secondMode:
+                i==2?shell.secondMode+.038:m.ratio*shell.spread;
+            bool measured=p[36]&&measurement[1]>0;
+            if(measured&&i>=8){r={};continue;}
+            const float* fit=measurement+4*(i%8);
+            double shape=shellPitch(p,i)*(1-.00021*(all[tempId]-20)
+                +.00017*(ext[asymId]-5)*(i%2?1:-1)-.00013*ext[dentId]*(1+i%4)
+                +(mountFor(profile,ext)==0?.00008*(ext[tensionId]-45):-.003)+(nativeBarrio()?.003:0.));
+            const double f=(measured?fit[0]*p[0]/540*tuneScale:ratio*hz)*shape*(1-.00012*p[26]*(i%3))/rate;
+            if(f>=.48) { r={}; continue; }
+            // Exact damped rotation, with decay specified as time to -60 dB.
+            double t60=seconds*mat.life*m.lifetime*(i<3?1.:shell.highLife*mat.highLife);
+            if(measured)t60=fit[2]*p[1]/.65*timeScale;
+            else if(nativeBarrio())t60=seconds/shell.seconds*mat.life*6.907755/barrioModes[i].loss*(i<5?1.:mat.highLife);
+            const double loss=std::exp(-6.907755/(rate*t60/(1+p[26]*.012)));
+            r.c=loss*std::cos(2*pi*f);
+            r.s=loss*std::sin(2*pi*f);
+            r.drive=responseScale*(measured?fit[1]:nativeBarrio()?(i<5?1.:mat.brightness):m.strength*(i==0?1.:i<3?shell.lowPair:shell.highGain*mat.brightness))*std::sqrt(45/(15+p[32]))/(1+i*(p[33]*.002+(p[32]-30)*.0002))*std::min(1.,(.48-f)/.08);
+        }
+        damp(lastNote,rate);
+    }
+    void strike(int note,double velocity,double rate,bool secondary=false) {
+        awake=int(rate*8);
+        if(!secondary){
+            bounce=0;
+            if(note!=60){
+                if(age>rate*.65)repeat=0;
+                ++repeat;
+                double speed=std::max(0.,1-age/(rate*.32));
+                velocity=std::clamp(velocity*(1+((repeat&1)?1:-1)*g[4]*.0012
+                    +g[7]*.001*speed*lastVelocity-g[9]*.0016*std::min(1.,repeat/80.)
+                    +g[8]*.002*(velocity-.6)),.01,1.);
+                lastVelocity=velocity;age=0;
+                memory=.8*memory+.2*noise();
+                rebound=p[21]*.003;
+                if(ext[doubleId]&&noise()+1<ext[doubleId]*.02){
+                    rebound=.38+.11*noise();bounce=int(rate*(.043+.012*noise()));
+                }else if(p[21]>0)bounce=int(rate*(.018+.00032*p[19]+.00015*p[22]));
+            }
+        }
+        energy=velocity*velocity*p[37]*.01;
+        const double amount=note==60?0.:p[7]*.01;
+        // Slow hand drift plus a smaller independent placement error.
+        if(note!=60) drift=.68*drift+.32*noise();
+        double position=p[3]*.01+amount*(.16*drift+.10*noise());
+        position+=memory*g[5]*.002+((repeat&1)?1:-1)*g[4]*.00055;
+        // Blend each alternating stroke toward its preceding placement error.
+        double& bias=remembered[repeat&1];
+        if(repeat>2)position+=(p[3]*.01+bias-position)*g[6]*.007;
+        position=std::clamp(position,0.,1.);
+        if(!secondary&&note!=60)bias=position-p[3]*.01;
+
+        const double angle=(p[9]+p[13]*.14*noise())*pi/180.;
+        // Consume independent random draws even when a depth is zero.
+        double hardness=std::clamp(p[2]*.01+p[12]*.002*noise(),0.,1.);
+        constexpr double hardnessScale[]={1,.49,1.24,.19};
+        hardness=std::min(1.,hardness*hardnessScale[int(p[18])]*(1-.004*p[22]));
+        double hitDb=p[15]*.06*noise();
+        if(note!=60){
+            double pitch=std::exp2(p[10]*.35*noise()/1200.);
+            double duration=1+p[11]*.004*noise();
+            gripOffset=p[14]*.0025*noise();
+            if(tuneScale!=pitch||timeScale!=duration){
+                tuneScale=pitch;timeScale=duration;
+                prevRate=0;
+                configure(rate);
+            }
+        }
+        double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
+        response=unsigned(hardness*255+.5)|(unsigned(grip*255+.5)<<8)|
+            (unsigned((hitDb+6)*20+.5)<<16);
+        ring=unsigned(p[0]*tuneScale+.5)|(unsigned(p[1]*timeScale*1000+.5)<<10);
+        damp(note,rate);
+        // Pack the actual contact position and angle into the hidden UI meter.
+        hitCode=((hitCode^1024u)&1024u) | ((note>=56 && note<=60 ? note-56 : 0)<<7)
+                | unsigned(velocity*127+.5) | (unsigned(position*127+.5)<<11)
+                | (unsigned((angle*180/pi+15)*.5+.5)<<18);
+        if(note==60){
+            for(auto& frame:impacts)for(double& f:frame)f=0;
+            return;
+        }
+        excite(note,position*.4*pi,angle);
+        bool measured=p[36]&&measurement[1]>0;
+        for(int j=0;j<16;j++){
+            coupling[j]*=1+energy*(nativeBarrio()&&j<5?0:j)*.065;
+            if(measured&&j<8){
+                // Normalize the reference open stroke at the default placement.
+                double ref=.18+.82*std::cos(modes[j].order*.27*.4*pi);
+                coupling[j]*=(velocity+(1-velocity)*measurement[j*4+3])/std::max(.34,std::abs(ref));
+            }
+        }
+        rise=riseLength=nativeBarrio()?int(rate*(note==56||note==59?.017:.002)):measured?int(rate*.001*(measurement[32]*velocity+measurement[33]*(1-velocity))):0;
+        const double soft=1.-hardness;
+        const double contact=(1+.003*ext[flexId]+.002*ext[glanceId])*(1.+.32*std::abs(std::sin(angle)));
+        const int n=std::max(2,std::min(511,int(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*(measured?(.00005+.00075*soft*soft)*contact:materials[materialOf(p)].contact*bells[profile].contact*
+            (.00007+.0011*soft*soft)*(1.2-.3*velocity)*contact))));
+        const double scale=std::sqrt(p[19]/60.)*velocity*std::pow(10.,hitDb/20.)*std::sin(pi/(2*n));
+        // Keep overlapping contact pulses tied to their individual strike locations.
+        for(int i=0;i<n;i++){
+            double force=scale*std::sin(pi*(i+.5)/n);
+            auto& frame=impacts[(cursor+i)&511];
+            double slide=ext[frictionId]*.01*(ext[glanceId]*.01+std::abs(std::sin(angle)))*std::cos(pi*(i+.5)/n);
+            for(int j=0;j<16;j++)frame[j]+=force*coupling[j]*(1+slide*(j%2?1:-1));
+        }
+    }
+
+    unsigned heat() const {
+        unsigned code=0;
+        for(int j=0;j<4;j++){
+            double e=0;
+            for(int i=j;i<16;i+=4)e+=bank[i].x*bank[i].x+bank[i].v*bank[i].v;
+            code|=unsigned(std::min(63.,63*std::sqrt(std::sqrt(e))))<<(6*j);
+        }
+        return code;
+    }
+    double tick(double rate,double target){
+        ++age;
+
+        if(bounce&&!--bounce)strike(lastNote,lastVelocity*rebound,rate,true);
+        if(!awake){gain=target;return 0;}
+        --awake;if(mountFor(profile,ext)==1&&age%128==0&&age<rate*3)damp(lastNote,rate);
+        double sum=0;
+        energy*=1-90/rate;
+        for(int i=0;i<16;i++){
+            auto& r=bank[i];
+            if(i<3)r.v-=energy*.012*r.s*r.x*r.x*r.x/(1+r.x*r.x);
+            sum+=r.step(impacts[cursor][i],damping[i]);
+            impacts[cursor][i]=0;
+        }
+        cursor=(cursor+1)&511;
+        gain+=(target-gain)*200/rate;
+        if(cursor==0&&!bounce){
+            double remaining=0;
+            for(auto& r:bank)remaining+=std::abs(r.x)+std::abs(r.v);
+            if(remaining<1e-8&&age>512)awake=0;
+        }
+        if(!awake)for(auto& r:bank)r.x=r.v=0;
+        if(rise>0){sum*=1.-double(rise)/riseLength;--rise;}
+        return sum*gain;
+    }
+};
+struct Engine {
+    float a[total]{};
+    Voice voices[maxSlots];
+    // Coalesce UI notifications only. Apply every event at its sample offset.
+    uint64_t changedCCs=0;
+    void performanceCC(int channel,int cc,int value,double rate){
+        if(channel>=slots(a))return;
+        for(int j=0;j<3;j++){
+            auto mapping=performanceCCs[j];
+            if(mapping.number!=cc)continue;
+            int id=baseFor(channel)+mapping.field;
+            auto c=controls[mapping.field];
+            float next=c.low+(c.high-c.low)*value/127.f;
+            if(next==a[id])return;
+            a[id]=next;
+            changedCCs|=uint64_t(1)<<(3*channel+j);
+            // Position and angle are sampled at impact. Grip changes loss
+            // immediately without resetting the ringing shell's state.
+            auto& v=voices[channel];
+            if(mapping.field==8)v.damp(v.lastNote,rate);
+            return;
+        }
+    }
+    double phrasePhase=0,phraseVelocity=1;
+    int phraseStep=-1;
+    bool followHost=false;
+    void stopPhrase(){
+        a[phraseMeter]=0;phrasePhase=0;phraseStep=-1;followHost=false;
+        for(auto& v:voices)v.wait=v.after=0;
+    }
+    // Eight subdivisions per bar. First half is the three side.
+    void phraseStroke(int stepIndex,double rate){
+        constexpr const char* lines[]={"O.ttO.ttO.t.O.tt",".tTOO.tTO.T.OttT"};
+        int id=int(a[phraseMeter])-1;
+        int n=(stepIndex+((id&1)?0:8))%16;
+        for(int part=0;part<2;part++){
+            if(id/2!=2&&id/2!=part)continue;
+            char c=lines[part][n];if(c=='.')continue;
+            if(part&&slots(a)==1&&id/2==2)continue;
+            int b=part?std::min(3,slots(a)-1):0,art=c=='O'?0:c=='T'?2:1;
+            double vel=phraseVelocity*((art==0?.92:art==2?.74:.56)+(n%4==0?.06:0));
+            auto& v=voices[b];
+            int delay=int(rate*.0005*a[170]*(1+v.noise()));
+            if(delay){v.wait=delay;v.pending=56+art;v.queuedVelocity=vel;}
+            else hit(b,art,vel,rate);
+        }
+    }
+    double phase=0;
+    int64_t step=-1;
+    Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;activate();}
+    void activate(){
+        stopPhrase();phase=0;step=-1;
+        meterFrames=0;peakHold=cpuAvg=0;
+        std::fill(room.begin(),room.end(),0);pos=0;bridge=0;
+        for(auto& d:delays)std::fill_n(d,2048,0);
+        for(auto& d:low)d=0;
+        tail[0]=tail[1]=0;
+        for(int b=0;b<maxSlots;b++){
+            auto& v=voices[b];v=Voice{};v.reset(a,b);
+            v.profile=int(v.p[6]);v.seed+=b*17239;
+            v.gain=std::pow(10.,(v.p[4]+v.p[38])/20.);
+        }
+    }
+    float getParameterValue(int i)const{
+        if(slotOf(i)<0||!meter(i))return a[i];
+        auto& v=voices[slotOf(i)];
+        return fieldOf(i)==5?v.hitCode:fieldOf(i)==16?v.response:fieldOf(i)==17?v.ring:v.heat();
+    }
+    void setParameterValue(int i,float x){
+        if(i<0||i>=total||meter(i)||!std::isfinite(x))return;
+        if(i==slotsId&&clean(i,x)!=a[i]){
+            for(int b=int(clean(i,x));b<slots(a);b++){
+                auto& v=voices[b];v.wait=v.after=v.bounce=v.awake=0;
+                for(auto& m:v.bank)m.x=m.v=0;
+                for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
+                std::fill_n(delays[b],2048,0.f);low[b]=v.previousSample=0;
+            }
+        }
+        a[i]=clean(i,x);
+        if(slotOf(i)>=0){
+            auto& v=voices[slotOf(i)];
+            v.profile=int(v.p[6]);v.prevRate=0;
+        }else if(i>=cal)for(auto& v:voices)v.prevRate=0;
+    }
+    void hit(int b,int art,double vel,double rate){
+        if(b>=slots(a))return;
+        voices[b].strike(56+art,vel,rate);
+        if(art==4||!a[163])return;
+        for(int j=0;j<slots(a);j++)if(j!=b){
+            auto& v=voices[j];v.awake=int(rate*6);
+            for(int i=0;i<3;i++){
+                double delta=(voices[b].bank[0].s-v.bank[i].s)*rate/800;
+                v.bank[i].v+=v.bank[i].drive*vel*a[163]*.0008/(1+delta*delta);
+            }
+        }
+    }
+    std::vector<float> room=std::vector<float>(262144);
+    float delays[maxSlots][2048]{};
+    unsigned pos=0;
+    double cpuAvg=0,peakHold=0;
+    int meterFrames=0;
+    double low[maxSlots]{},bridge=0,tail[2]{};
+    void groove(int n,double rate,double lead){
+        for(int b=0;b<slots(a);b++){
+            auto stroke=score(a,n,b,sectionFor(a,n));
+            if(!stroke.velocity)continue;
+            auto& v=voices[b];
+            double jitter=a[styleId]==1?0:a[170]*.5*(1+v.noise());
+            int delay=int(lead+rate*.001*(stroke.ms+jitter));
+            if(v.wait&&delay>=v.wait){
+                v.after=delay+1-v.wait;v.afterNote=56+stroke.art;v.afterVelocity=stroke.velocity/127.;
+            }else if(delay>0){v.wait=delay+1;v.pending=56+stroke.art;v.queuedVelocity=stroke.velocity/127.;}
+            else hit(b,stroke.art,stroke.velocity/127.,rate);
+        }
+    }
+    template<class Event>
+    void run(const float**,float** out,unsigned frames,const Event* events,unsigned count,
+             double rate=48000,double bpm=0,double beat=0,bool playing=true,bool multi=false){
+        changedCCs=0;
+        auto begin=std::chrono::steady_clock::now();
+        double peak=0;
+        int environment=int(a[spaceId]);
+        constexpr double times[]={0,.017,.031,.063,.081},feedback[]={0,.38,.56,.72,.08};
+        double distance=a[roomDistance]/343.,spread=a[roomWidth]/34300.;
+        unsigned early=unsigned(rate*distance),late=unsigned(rate*(distance+times[environment])),wide=unsigned(rate*spread);
+        double send=environment?a[roomId]*.017/std::sqrt(a[roomDistance]):0;
+        double roomL=send*std::sqrt(1-a[roomPan]*.01),roomR=send*std::sqrt(1+a[roomPan]*.01);
+        double transfer=a[linkId]*.000006*(1-.32*a[standId])*(1-.12*a[layoutId]);
+        double filter=1-std::exp(-12566/rate);
+        bool sync=a[162]==2&&bpm>0;
+        bool running=a[162]&&(a[162]!=2||playing);
+        if(sync){
+            if(std::abs(phase-beat*2)>.01&&!a[phraseMeter]){
+                step=-1;for(auto& v:voices)v.wait=v.after=0;
+            }
+            phase=beat*2;
+        }
+        if(followHost&&!playing)stopPhrase();
+        if(!running){phase=0;step=-1;if(!a[phraseMeter])for(auto& v:voices)v.wait=v.after=0;}
+        double phraseIncrement=(bpm>0&&a[162]!=1?bpm:a[161])/(30*rate);
+        double increment=(sync?bpm:a[161])/(30*rate);
+        double gain[maxSlots],left[maxSlots],right[maxSlots],width[maxSlots];
+        for(int i=0;i<slots(a);i++){
+            auto& v=voices[i];v.configure(rate);
+            gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
+            left[i]=std::sqrt(1-v.p[31]*.01);right[i]=std::sqrt(1+v.p[31]*.01);
+            width[i]=v.p[34]*.01;
+        }
+        double master=.48*std::pow(10.,a[171]/20.);
+        if(multi)for(int b=slots(a);b<maxSlots;b++){
+            int channel=2*(b+(b>=4));
+            std::fill_n(out[channel],frames,0.f);std::fill_n(out[channel+1],frames,0.f);
+        }
+        unsigned e=0;
+        for(unsigned t=0;t<frames;t++){
+            while(e<count&&events[e].frame<=t){
+                auto& ev=events[e++];auto d=ev.data;
+                if(ev.size<2)continue;
+                int s=d[0]&240,k=d[1],offset=midiAction(a,k);
+                if(s==176&&ev.size>=3&&k<120){
+                    a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
+                    bool mapped=false;
+                    for(int j=mapStart;j<cpuMeter;j++){
+                        int code=int(a[j]),target=code/128-1;
+                        if(target>=0&&(target<chainStart||(target>=extra&&target<extraGrid))&&code%128==k){
+                            auto c=spec(target);setParameterValue(target,c.low+(c.high-c.low)*d[2]/127.f);mapped=true;
+                        }
+                    }
+                    if(mapped)continue;
+                    performanceCC(d[0]&15,k,d[2]&127,rate);
+                }
+                if(s==144&&ev.size>=3&&d[2]){
+                    if(offset>=phraseBase){
+                        stopPhrase();a[phraseMeter]=offset-phraseBase+1;
+                        phraseVelocity=d[2]/127.;followHost=playing&&bpm>0&&a[162]!=1;
+                        continue;
+                    }
+                    if(offset<0){if(a[legacyMap]!=1)continue;offset=0;}
+                    int b=offset/5;voices[b].wait=voices[b].after=0;
+                    hit(b,offset%5,d[2]/127.,rate);
+                }else if(s==208||(ev.size>=3&&((s==176&&k==64)||s==160))){
+                    for(int b=0;b<slots(a);b++)if(s!=160||(offset>=0&&offset<phraseBase&&offset/5==b)){
+                        auto& v=voices[b];v.hand=(s==208?k:d[2])/127.;v.damp(v.lastNote,rate);
+                    }
+                }else if(s==176&&(k==123||k==120)){
+                    stopPhrase();for(int b=0;b<slots(a);b++)hit(b,4,0,rate);
+                }
+            }
+            if(a[phraseMeter]){
+                int index=int(phrasePhase+1e-8);
+                if(index>=16)stopPhrase();
+                else{
+                    if(index!=phraseStep){phraseStep=index;phraseStroke(index,rate);}
+                    phrasePhase+=phraseIncrement;
+                    if(running){step=int64_t(std::floor(phase+1e-8));phase+=increment;}
+                }
+            }
+            if(running&&!a[phraseMeter]){
+                int64_t index=int64_t(std::floor(phase+.5));
+                if(index!=step){
+                    step=index;
+                    if(index>=phase-increment*1.01)
+                        groove(int((index%26880+26880)%26880),rate,std::max(0.,(index-phase)/increment));
+                }
+                phase+=increment;
+            }
+            double l=0,r=0,raw[maxSlots],sum=0,motion=0;
+            for(int b=0;b<slots(a);b++){
+                auto& v=voices[b];
+                if(v.wait&&!--v.wait){
+                    hit(b,v.pending-56,v.queuedVelocity,rate);
+                    v.wait=v.after;v.after=0;v.pending=v.afterNote;v.queuedVelocity=v.afterVelocity;
+                }
+                if(transfer&&mountFor(v.profile,v.ext)!=1){
+                    double f=transfer*(1-v.ext[padId]*.01);
+                    if(std::abs(bridge*f)>1e-8)v.awake=std::max(v.awake,512);
+                    v.bank[0].v+=f*(bridge-v.bank[0].v);
+                    motion+=v.bank[0].v/std::max(4,slots(a));
+                }
+                raw[b]=v.tick(rate,gain[b]);sum+=raw[b];
+            }
+            bridge+=.21*(motion-bridge);if(std::abs(bridge)<1e-20)bridge=0;
+            for(int b=0;b<slots(a);b++){
+                auto& v=voices[b];auto m=v.ext;
+                double x=raw[b]+(v.p[35]?0:(sum-raw[b])*m[bleedId]*.003);
+                low[b]+=filter*(x-low[b]);if(std::abs(low[b])<1e-20)low[b]=0;
+                if(m[micId]==1)x=.71*x+.34*low[b];
+                if(m[micId]==2)x+=.28*(x-low[b]);
+                if(m[micId]==3)x=.34*x+.79*low[b];
+                delays[b][pos&2047]=float(x);
+                x=delays[b][(pos-unsigned(rate*m[delayId]*.001))&2047]*(m[invertId]?-1:1);
+                double side=(x-v.previousSample)*width[b];v.previousSample=x;
+                double dl=(x+side)*left[b],dr=(x-side)*right[b];l+=dl;r+=dr;
+                if(multi){int ch=2*(b+(b>=4));out[ch][t]=std::tanh(master*dl);out[ch+1][t]=std::tanh(master*dr);}
+            }
+            auto tap=[&](unsigned d){return room[(pos-d)&262143];};
+            double reflection=tap(late),other=tap(late+wide*2);
+            tail[0]+=.32*(reflection-tail[0]);tail[1]+=.28*(other-tail[1]);
+            if(std::abs(tail[0])<1e-20)tail[0]=0;
+            if(std::abs(tail[1])<1e-20)tail[1]=0;
+            room[pos&262143]=float(environment?.5*sum+feedback[environment]*.5*(tail[0]+tail[1]):0);
+            ++pos;
+            l=(multi?0:l)+roomL*(.48*tap(early)+tail[0]);
+            r=(multi?0:r)+roomR*(.48*tap(early+wide)+tail[1]);
+            peak=std::max(peak,master*std::max({std::abs(sum),std::abs(l),std::abs(r)}));
+            out[multi?8:0][t]=float(std::tanh(master*l));out[multi?9:1][t]=float(std::tanh(master*r));
+        }
+        a[stepMeter]=running?1+int(std::fmod(std::max(0.,phase),26880)):0;
+        if(frames){
+            double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-begin).count();
+            cpuAvg+=.05*(100*elapsed*rate/frames-cpuAvg);
+            peakHold=std::max(peak,peakHold*std::exp(-2.0*frames/rate));
+            meterFrames-=int(frames);
+            if(meterFrames<=0){
+                meterFrames=int(rate/15);
+                a[cpuMeter]=float(std::round(cpuAvg*10)*.1);a[peakMeter]=float(peakHold);
+                a[modeMeter]=0;
+                for(int b=0;b<slots(a);b++)for(int group=0;group<4;group++){
+                    int code=0;
+                    for(int j=0;j<4;j++){
+                        auto& m=voices[b].bank[4*group+j];
+                        double energy=m.v*m.v+m.x*m.x;
+                        if(energy>1e-10)a[modeMeter]++;
+                        code|=int(std::min(63.,63*std::sqrt(std::sqrt(energy))))<<(j*6);
+                    }
+                    a[band(b)+group]=float(code);
+                }
+            }
+        }
+    }
+};

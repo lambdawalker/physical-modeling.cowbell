@@ -1,0 +1,120 @@
+Foundry 3.1.3   /   Campana
+
+For a portable build, extract the entire archive before opening Foundry. Keep the included
+library beside the executable. No DAW, Python or plug-in installation is needed.
+
+Choose a bell with the arrows in the header or the left and right keys.
+The six LP-inspired profiles are listening approximations. Original restores
+the Foundry sound. Relative adjustments carry over between shells.
+In Shell, select Reset shell to restore the selected model's dimensions and material.
+Lengths use LP nominal sizes. Mouth width and depth use dealer opening measurements.
+LP204A uses the current LP204AN. Thickness uses nominal 14-gauge steel (1.90 mm)
+for LP models, estimated for LP229. Stiffness is relative. Original is a custom design.
+Thickness automation is a multiplier. A saved value of 1 selects the profile thickness.
+
+Resize the window by dragging its border. Vibration switches shell motion on
+or off independently of the 3D view and the audio.
+The amber ring marks contact. Vibration also controls the traveling ripples.
+
+The teal sliders set per-hit variation for each adjacent control. Grip shortens the ring.
+Mallet angle changes the direction and duration of contact.
+
+LP ES-15 Salsa Barrio is one step left from Original. It defaults to handheld with a medium pitch and a clear contrast between mouth and back. In More > Mount you can override the profile setting. The profile uses 184.15 mm from the 7-1/4 inch product title, although LP also lists 8 inches in the features. Opening and wall thickness remain estimates. Version 3.1.3 uses a dedicated 16-mode synthesis model fitted to a 7.31-second handheld recording. Eight likely mouth hits and nine likely body taps informed the separate excitation weights. The main mouth peak is near 484 Hz and the strongest body partials cluster around 2279, 2715 and 3412 Hz. The recording includes the player and room, so these are approximate performance characteristics. Use factory modes on this bell and reset Shell to hear the new fit. External measured-mode imports override the factory model. The model uses brushed steel as its material reference.
+
+Use + and - to change the bell count from 1 to 13. Click a dimmed number or an unused piano key to extend the rack directly to that position. Reducing the count silences the removed bells and keeps their settings. Save the arrangement in Library. Each position has its own profile, chosen with the arrows beside its name.
+
+The numbered slots are independent of the instrument names. Shell > Material starts at the profile material. Cycle through stainless steel, brass, glass, ceramic, maple, bronze, aluminium and steel to override it. Reset shell restores the profile material and dimensions. The new designs use synthetic modal parameters and estimated material properties.
+
+    0:00  Glacier        Glass        clear and sustained
+    0:03  Blue Hour      Glass        low and hollow
+    0:06  Porcelain      Ceramic      rounded attack
+    0:09  Ironwood       Maple        short and woody
+    0:12  Sunset         Bronze       rich beating
+    0:15  Silverline     Aluminium    airy ping
+    0:18  Cobre          Brass        mellow body
+    0:21  North Star     Stainless    cutting treble
+
+The first bell starts on middle C (MIDI 60). Each bell uses five consecutive notes, ending with Bell 13 on 120–124. Select a numbered position to move the letter shortcuts and step editor between groups 1–4, 5–8, 9–12 and 13. Each five-letter group plays
+open mouth, muted body, open body, muted mouth and choke in that order.
+
+    Bell 1     Q W E R T    MIDI 60-64
+    Bell 2     Y U I O P    MIDI 65-69
+    Bell 3     A S D F G    MIDI 70-74
+    Bell 4     H J K L Z    MIDI 75-79
+
+Press a phrase pad or send one MIDI note to play two bars of salsa.
+The left column begins on the two side of son clave. The right column
+begins on the three side. The two sides swap order between versions.
+
+    Pattern         2-3              3-2
+    Campana         X  MIDI 54       C  MIDI 55
+    Mambo bell      V  MIDI 56       B  MIDI 57
+    Both together   N  MIDI 58       M  MIDI 59
+
+C plays the campana part on Bell 1. M plays the mambo part on Bell 4 or the last available bell. D combines them. On a single bell the duo uses the campana line. Try X, then N.
+The 3-2 mambo bell starts with an eighth rest. Velocity sets the intensity.
+The phrase finishes after note-off. A new phrase replaces the current one.
+Single strokes still work while a phrase plays. A running Groove pattern
+resumes at its current position after the two bars. The standalone uses
+the Groove tempo. The plug-in uses host tempo when available unless
+Clock is set to Internal. MIDI CC 123 cancels a phrase.
+
+For older MIDI clips, click Patterns 54-59 on Groove to cycle layouts.
+Legacy MIDI 56 restores single strokes on 56-75, with phrases on 76-81.
+Split MIDI 60 restores the previous phrase triggers on 65-70. C4 / MIDI 60 restores phrases on 80–85. These compatibility modes keep the visual order and letter shortcuts while changing MIDI assignments.
+Older kit files load their matching layout. Letter shortcuts stay the same.
+
+The six teal piano keys to the left of middle C and the left pads trigger phrases.
+The amber markers show the selected bell's keys. A strike lights the key
+and briefly displays the bell and articulation over the instrument.
+In a DAW, keyboard shortcuts depend on the host passing letters to the editor.
+
+Use the cube icon in the viewport for a lightweight two-pad view. Right-click either pad for a muted stroke.
+Click the rim or body to play. Right-click for muted strokes.
+Drag to rotate and scroll to zoom. Escape exits.
+Connect MIDI devices before starting. Linux also exposes an ALSA
+sequencer input when available. Audio uses the system default output.
+The app uses the same synthesis and mesh as the plug-in with a
+software depth buffer for the standalone viewport.
+Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
+## Workshop
+
+Open Library, select Factory salsa kit, then go to Groove and click Clock once for Internal playback. Set it to Stopped to finish. In the VST3, Host follows the DAW transport and tempo when beat information is available. Internal uses the tempo slider even when the DAW is stopped. The standalone uses its internal clock.
+
+The bells tilt 45 degrees toward the player from the top mounting posts. The microphone arms follow their openings. The 3D kit follows the header from left to right. Click a bell to select and play it. Right-click for a muted hit. The amber collar marks the selected bell. Focus bell gives a close-up and Show kit returns to the stand.
+
+Use the numbered buttons along the top to select a bell for editing and playing. Each keeps its own profile, shell, mallet, microphone and mixer settings.
+
+- Play pairs each base setting with its variation. Grip changes damping. Move Hand position on Mallet to hear which modes the hand absorbs. CC20 sets strike position (0–100%), CC21 sets mallet angle (0–55 degrees), and CC1 sets grip (0–100%). Send values 0–127 on the channel matching the bell number (1–13). Strike position and angle apply to the next strike. Grip also changes the current ring. MIDI Learn assignments take precedence for their controller across all channels. CC64 and channel pressure still add grip across the kit. Poly pressure targets a bell by note. Release pressure to let the next stroke ring freely.
+- Shell changes material, thickness, stiffness, surface wear and three dimensions. Try widening the mouth while repeating an open stroke. Pitch and shape change together. Groove also has a per-bell nonlinearity control for hard hits.
+- Mallet combines wood, rubber, nylon or felt with mass, diameter, hardness and wear. Rebound adds a weaker delayed strike. Set it to zero for one clean contact.
+- Player shapes the whole performance. Alternation changes consecutive strokes, drift moves the hand slowly and muscle memory repeats part of the previous placement error. Momentum depends on the previous hit. Fatigue accumulates during a run and resets after a pause. Microtiming delays sequenced strokes by up to the selected number of milliseconds. External MIDI timing stays intact.
+- Mix adjusts the selected bell's trim, pan, mic distance, angle, width and mute. Each microphone sits below and in front of its bell. At zero degrees it points at the mouth. Mic angle turns the capsule off axis. Distance is compressed visually to keep the kit in view. Master controls the full kit. Groove's Sympathy slider lets strikes excite nearby modes of the other bells. Groove patterns are two-bar 4/4 arrangements with occasional pickups across eight bars. Solo patterns target numbered positions. Ensemble uses all enabled bells, repeating the four parts across banks.
+- The waveform icon beside the cube toggles vibration. Amber means enabled. Click the third viewport icon to cycle through Natural (eye), Impact (burst), Resonance (rings) and Slow motion (clock). Hover to see the current mode name. Resonance colors the surface using four groups of simulated mode energies. The spatial map and slow motion are illustrations. Slow motion leaves audio timing unchanged. Switch 3D off to reduce rendering work.
+
+### Kits and recording calibration
+
+Library has eight numbered slots. Select a slot, then Save to write or replace kit1.txt through kit8.txt in the .foundry folder under your home directory. Load restores the kit, including clock and calibration. Copy the kit file to the same folder on another machine to share it. The view, camera and current selection stay local. Factory salsa kit and Reset all bells replace current edits, so save first.
+
+A measured example is included as fit1.txt. Its source is the VSCO 2 Community Edition percussion library at https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion using Cowbell1_Hit_v4_rr1_Sum.wav and Cowbell1_Hit_v1_rr1_Sum.wav. Copy fit1.txt into .foundry and use Library, Slot 1, Import fit1.txt. Start from a default shell to hear the fit. Import enables measured modes on the selected bell. There is one shared set of eight modes per kit. Importing another fit updates all bells with Measured modes enabled. Each bell can still be tuned independently. Use factory modes to return to the selected profile.
+
+For your own bell, record one dry hard hit and optionally a softer hit from the same position. Leave the entire tail. Export integer PCM WAV. The optional offline analyzer requires Python 3 and NumPy. From the folder containing calibrate.py run
+
+    python3 calibrate.py hard.wav --soft soft.wav --slot 2
+
+This writes or replaces ~/.foundry/fit2.txt. On Windows use py instead of python3 and look in %USERPROFILE%/.foundry. In Library choose slot 2 and import the fit. The analyzer estimates peak frequencies, relative strengths, decay to -60 dB, attack times and soft-to-hard spectral ratios. Room reflections and noise can bias the result. The engine synthesizes each hit without replaying the recording. The material and player models are approximations.
+
+Foundry 3.1 studio controls
+
+Choose More on the right of the tab strip. Back returns to the original controls.
+
+* Mount sets how each bell is held. Finger release affects handheld strokes. Tension and rubber isolation affect the clamped bell. Stand transfer shares some vibration between mounted bells. The stand and layout apply to the whole kit.
+* Metal controls friction, flex, glancing contact, double hits and shell imperfections. Temperature affects the kit. These are physical approximations for sound design.
+* Mics gives each bell a microphone type, bleed, polarity and delay. Drag a 3D microphone up or down for distance and sideways for angle. Room adds a stereo return. Select an environment to hear it.
+* Arrange sets clave direction, fills, player and playback source. For a quick edit select a pattern on Groove, then More > Steps > Copy preset. This replaces the edited grid and selects it for playback. Press Start.
+* Each grid row is one bell. The 16 columns cover two bars of eighth notes. Click a blank cell to add a stroke. Select a stroke to edit it and click it again to erase it. Cycle articulation below the grid and click across velocity and timing to set their values. Negative timing moves a stroke earlier, with the first hit bounded by the transport start.
+* Click each chain section to change it. In Arrange choose Chain and set its length. Highlighted sections repeat in order. The six phrase keys still launch their own short patterns.
+* Export MIDI saves grooveN.mid in the .foundry directory under your home folder. N is the Library slot. Drag from Export MIDI to a compatible file drop target or import the file. Export uses the internal tempo, current note layout and programmed offsets. Random performance variation is applied during playback only.
+* System shows audio processing time as a percentage of the audio block, peak level and energy in the selected bell's 16 modes. Choose MIDI learn, touch a control, then move a controller. Up to 16 assignments are stored with a kit. Controllers 120 through 127 are reserved.
+* Record MIDI take captures strokes reported to the open editor. Stop to save takeN.mid. The editor's update rate limits timing precision and closely spaced hits can merge. Use a DAW for sample-accurate input capture. Saving again in the same slot replaces the file.
+* System also offers an exploded view, three key heights and a performance view with meters. Use Restore controls to return.

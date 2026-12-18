@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Foundry
+Comment=Play a physically modeled cowbell rack
+Exec=/usr/bin/foundry
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;Music;

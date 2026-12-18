@@ -1,0 +1,72 @@
+#include <bit>
+// SPDX-License-Identifier: MIT
+#include "DistrhoPlugin.hpp"
+#include "Engine.hpp"
+#include <cstdio>
+START_NAMESPACE_DISTRHO
+class Foundry final : public Plugin {
+    Engine engine;
+public:
+    Foundry():Plugin(total,0,0){}
+    const char* getLabel() const override {return "Foundry";}
+    const char* getMaker() const override {return "Foundry";}
+    const char* getLicense() const override {return "MIT";}
+    uint32_t getVersion() const override {return d_version(3,1,3);}
+#ifdef FOUNDRY_MULTI
+    void initPortGroup(uint32_t i,PortGroup& g) override{
+        const char* names[]={"Bell_1","Bell_2","Bell_3","Bell_4","Room","Bell_5","Bell_6","Bell_7","Bell_8","Bell_9","Bell_10","Bell_11","Bell_12","Bell_13"};
+        g.name=g.symbol=names[i];
+    }
+    void initAudioPort(bool,uint32_t i,AudioPort& p) override{
+        char name[32];snprintf(name,sizeof name,"Output_%u",i+1);
+        p.groupId=i/2;p.name=p.symbol=name;
+    }
+#endif
+    void initParameter(uint32_t i,Parameter& a) override {
+        auto k=spec(i);
+        char name[80],symbol[80];
+        if(i>=extra&&i<extraGrid){
+            snprintf(name,sizeof name,"Bell %d %s",i<extraParts?slotOf(i)+1:5+(int(i)-extraParts)/perBell,k.name);
+            snprintf(symbol,sizeof symbol,"rack_%u",i);
+        }else if(i>=extension){
+            snprintf(name,sizeof name,"%s %u",k.name,i<standId?1+(i-extension)/perBell:i);
+            snprintf(symbol,sizeof symbol,"studio_%u",i);
+        }else if(i>=cal&&i<legacyMap){
+            snprintf(name,sizeof name,"Fit %u %s",(i-cal)/4+1,k.name);
+            snprintf(symbol,sizeof symbol,"fit%u_%s",(i-cal)/4+1,k.symbol);
+        }else if(i>=stride&&i<global){
+            snprintf(name,sizeof name,"Bell %u %s",i/stride+1,k.name);
+            snprintf(symbol,sizeof symbol,"bell%u_%s",i/stride+1,k.symbol);
+        }else{
+            snprintf(name,sizeof name,"%s",k.name);
+            snprintf(symbol,sizeof symbol,"%s",k.symbol);
+        }
+        a.name=name;a.symbol=symbol;a.unit=k.unit;
+        a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
+        if(!meter(i)&&(i<gridStart||(i>=slotsId&&i<extraGrid))&&discrete(i))a.hints|=kParameterIsInteger;
+        if((i>=cal&&i<legacyMap)||(i>=chainStart&&i<slotsId)||i>=extraGrid)a.hints|=kParameterIsHidden;
+        a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
+        if(slotOf(i)>=0&&fieldOf(i)==6){
+            a.enumValues.count=bellCount;a.enumValues.restrictedMode=true;
+            auto* items=new ParameterEnumerationValue[bellCount];
+            a.enumValues.values=items;
+            for(int j=0;j<bellCount;j++){items[j].value=j;items[j].label=bells[j].name;}
+        }
+    }
+    float getParameterValue(uint32_t i) const override{return engine.getParameterValue(i);}
+    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,v);}
+    void activate() override{engine.activate();}
+    void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
+        auto& pos=getTimePosition();auto& b=pos.bbt;
+        bool valid=b.valid&&b.ticksPerBeat>0;
+        engine.run(in,out,n,events,count,getSampleRate(),valid?b.beatsPerMinute:0,
+            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==28);
+        for(uint64_t mask=engine.changedCCs;mask;mask&=mask-1){
+            int bit=std::countr_zero(mask);
+            int id=baseFor(bit/3)+performanceCCs[bit%3].field;
+            requestParameterValueChange(id,engine.a[id]);
+        }
+    }
+};
+Plugin* createPlugin(){return new Foundry;}
+END_NAMESPACE_DISTRHO
