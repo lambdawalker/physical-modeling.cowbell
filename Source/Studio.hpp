@@ -80,11 +80,6 @@ inline Stroke score(const float* a,int n,int bell,int section,bool fills=true){
         constexpr const char* lines[]={"O.ttO.t.O.ttO.tt","T.tT.tT.t.TtT.tT","OTOTOTOTOTOTOTOT","O.tOT.t.O.tTO.tt"};
         constexpr const char* son[]={"O.t.O.ttO.ttO.tt","T.T.tt.TT.tT.t.T","OTOTOTOTOTOTOTOT","O.T.OttT.tTOO.tT"};
         char c=(a[claveId]||section==5?son:lines)[lane][i];
-        if(!a[claveId]&&fills&&!a[fillId]&&a[sequenceMode]==0){
-            if(n%64==31&&bell==0)c='T';
-            if(n%64==61&&bell==3)c='t';
-            if(n%64==63&&bell==1)c='O';
-        }
         if(c!='.')s={c=='O'?0:c=='T'?2:1,(c=='O'?114:c=='T'?89:67)+(i%4==0?6:0),0};
     }
     int period=int(a[fillId]);

@@ -22,6 +22,7 @@ kit[0-9]*.txt
 !/Demos/Materials.wav
 !/Demos/Salsa-phrases.mid
 !/Demos/Ensemble.wav
+!/Demos/Alternation-0-100.wav
 /Demos/compare.html
 
 # Installed copies, downloads, staging areas and launch shortcuts

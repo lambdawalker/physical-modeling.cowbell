@@ -43,7 +43,7 @@ scripts/build.sh
 packaging/linux-windows.sh
 ```
 
-The build runs the controller, routing, strike and kit tests. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, transfer the generated universal ZIP in `dist/` to the same directory in a macOS checkout and run `packaging/macos.sh`.
+The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 78 controls and measures alternating strikes on all 15 profiles. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, transfer the generated universal ZIP in `dist/` to the same directory in a macOS checkout and run `packaging/macos.sh`.
 
 ## Repository
 

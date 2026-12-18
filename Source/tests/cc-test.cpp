@@ -39,5 +39,12 @@ int main(){
     MidiEvent learned{0,3,{176,20,127}};
     e.run(nullptr,out,512,&learned,1);
     assert(e.a[9]==55&&e.a[3]==27);
+    // An assigned pan CC at sample 100 must affect the very next hit.
+    e.activate();
+    e.setParameterValue(mapStart,(1+31)*128+12);
+    MidiEvent panAndHit[]={{100,3,{176,12,127}},{101,3,{144,60,112}}};
+    e.run(nullptr,out,512,panAndHit,2);
+    assert(std::all_of(l,l+512,[](float x){return x==0;}));
+    assert(std::any_of(r+101,r+512,[](float x){return x!=0;}));
     puts("Channel routing, live damping and learned override passed.");
 }

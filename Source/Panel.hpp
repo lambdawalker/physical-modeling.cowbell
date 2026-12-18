@@ -273,8 +273,8 @@ struct Workshop {
         if(compact||page>=12||page==6||x<542||x>950||y<84||y>=406)return -1;
         return page?id((y-84)/46):base()+controlAt(x,y);
     }
-    // Fixed physical ruler across profiles. Only the brighter segment
-    // is reachable within the original host automation range.
+    // Extend the common ruler for outlying shells so every profile can
+    // reach both ends of its original automation range.
     struct Ruler {
         double low,high,unit;
         int pixel(double v)const{return std::clamp(int(380*(v*unit-low)/(high-low)+.5),0,380);}
@@ -283,11 +283,14 @@ struct Workshop {
         auto k=spec(i);
         if(page==1){
             auto ref=bells[int(values()[6])].size;
+            auto range=[&](double low,double high,double unit)->Ruler{
+                return {std::min(low,unit*k.low),std::max(high,unit*k.high),unit};
+            };
             switch(fieldOf(i)){
-            case 24:return {.6,3.8,ref.wall};
-            case 27:return {95,281,ref.length/100};
-            case 28:return {38,115,ref.depth/100};
-            case 29:return {66,203,ref.width/100};
+            case 24:return range(.6,3.8,ref.wall);
+            case 27:return range(95,281,ref.length/100);
+            case 28:return range(38,115,ref.depth/100);
+            case 29:return range(66,203,ref.width/100);
             }
         }
         return {k.low,k.high,1};
@@ -423,6 +426,26 @@ struct Workshop {
         }
         return false;
     }
+    // Keep conditional settings editable even when their source is silent.
+    const char* context(int i)const{
+        auto v=a+base();
+        auto ext=a+part(bell);
+        int mount=mountFor(int(v[6]),ext);
+        if(page==3){
+            constexpr const char* hints[]={"Strong / light","Shifts aim","Recalls aim","Fast repeats",
+                                           "Dynamics","Long runs","Patterns only"};
+            return hints[i-164];
+        }
+        if(i==base()+30&&!v[8]&&!v[14])return "Add grip";
+        if(i==part(bell,releaseId)&&mount!=1)return "Handheld only";
+        if(i==part(bell,tensionId)&&mount!=0)return "Clamped only";
+        if(i==part(bell,padId)&&mount!=0&&!(mount==2&&a[linkId]))return "Use clamp";
+        if(i==linkId&&!a[linkId])return "No transfer";
+        if(i==part(bell,bleedId)||i==163)return "Other bells";
+        if(i>=roomId&&i<=roomPan&&!a[spaceId])return "Room off";
+        if(i==161&&a[162]==2)return "Host tempo";
+        return nullptr;
+    }
     template<class Box,class Label>void draw(Box box,Label label,foundry::Pose& pose,bool active,bool threeD){
         constexpr unsigned gold=0xffab62,white=0xf7ebd9,teal=0x70dbca;
         piano(box,label);
@@ -467,7 +490,7 @@ struct Workshop {
             box(803,56,136,27,0x303238);
             label(815,75,"Reset shell",teal,false);
         }
-        label(555,76,learn!=-1?message:page==6?message:page==3?"PLAYER   /   All bells":page==5?"GROOVE   /   Two bars in 4/4":bells[int(values()[6])].tone,teal,false);
+        label(555,76,learn!=-1?message:page==6?message:page==3?"PLAYER   /   All bells    -    Repeat Q to compare":page==5?"GROOVE   /   Two bars in 4/4":bells[int(values()[6])].tone,teal,false);
         for(int j=0;j<7;j++){
             int y=103+j*46;char s[80];
             if(page==6){
@@ -490,7 +513,8 @@ struct Workshop {
                 page==1&&field==28?(bells[int(values()[6])].handheld?"Depth (est.)":"Mouth depth"):
                 page==1&&field==29&&bells[int(values()[6])].handheld?"Width (est.)":k.name;
             label(555,y,name,white,true);
-            snprintf(s,sizeof s,k.high<=2?"%.2f %s":"%.0f %s",v,k.unit);
+            if(auto hint=context(i))label(712,y,hint,teal,false);
+            snprintf(s,sizeof s,k.high<=2||i==part(bell,delayId)?"%.2f %s":"%.0f %s",v,k.unit);
             if(page==1){
                 auto size=shellSize(values());
                 if(field==24)snprintf(s,sizeof s,"%.2f mm",size.wall);

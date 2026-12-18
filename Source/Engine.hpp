@@ -32,7 +32,7 @@ struct Voice {
     int rise=0,riseLength=0;
     int after=0,afterNote=0;double afterVelocity=0;
     int awake=0,bounce=0,wait=0,pending=0;
-    unsigned repeat=0;
+    unsigned repeat=0,runLength=0;
     double hand=0,energy=0,previousSample=0,lastVelocity=0,remembered[2]{},memory=0,queuedVelocity=0;
     uint64_t age=0;
     float *ext=nullptr,*all=nullptr;double rebound=0;
@@ -130,16 +130,27 @@ struct Voice {
     }
     void strike(int note,double velocity,double rate,bool secondary=false) {
         awake=int(rate*8);
+        double forceGain=1;
         if(!secondary){
             bounce=0;
             if(note!=60){
-                if(age>rate*.65)repeat=0;
+                // A rest lets the arm recover, but does not switch which
+                // stroke comes next. Chokes and mallet bounces don't count.
+                if(age>rate*.65)runLength=0;
                 ++repeat;
-                double speed=std::max(0.,1-age/(rate*.32));
-                velocity=std::clamp(velocity*(1+((repeat&1)?1:-1)*g[4]*.0012
-                    +g[7]*.001*speed*lastVelocity-g[9]*.0016*std::min(1.,repeat/80.)
-                    +g[8]*.002*(velocity-.6)),.01,1.);
-                lastVelocity=velocity;age=0;
+                double speed=std::max(0.,1-age/(rate*.55));
+                double fatigue=g[9]*.004*std::min(1.,runLength/31.);
+                ++runLength;
+                double alternating=g[4]*((repeat&1)?.001:-.0045);
+                double momentum=g[7]*.0035*speed*lastVelocity;
+                double accent=g[8]*.010*(velocity-.6);
+                age=0;
+                // Keep the velocity used for contact time and UI in range.
+                // Preserve excess impulse even at maximum MIDI velocity.
+                double impulse=velocity*(1+alternating)*(1+momentum)*(1+accent)*(1-fatigue);
+                velocity=std::clamp(impulse,.001,1.);
+                forceGain=impulse/velocity;
+                lastVelocity=velocity;
                 memory=.8*memory+.2*noise();
                 rebound=p[21]*.003;
                 if(ext[doubleId]&&noise()+1<ext[doubleId]*.02){
@@ -152,10 +163,10 @@ struct Voice {
         // Slow hand drift plus a smaller independent placement error.
         if(note!=60) drift=.68*drift+.32*noise();
         double position=p[3]*.01+amount*(.16*drift+.10*noise());
-        position+=memory*g[5]*.002+((repeat&1)?1:-1)*g[4]*.00055;
+        position+=memory*g[5]*.005+((repeat&1)?-1:1)*g[4]*.0012;
         // Blend each alternating stroke toward its preceding placement error.
         double& bias=remembered[repeat&1];
-        if(repeat>2)position+=(p[3]*.01+bias-position)*g[6]*.007;
+        if(repeat>2)position+=(p[3]*.01+bias-position)*g[6]*.009;
         position=std::clamp(position,0.,1.);
         if(!secondary&&note!=60)bias=position-p[3]*.01;
 
@@ -200,15 +211,27 @@ struct Voice {
         }
         rise=riseLength=nativeBarrio()?int(rate*(note==56||note==59?.017:.002)):measured?int(rate*.001*(measurement[32]*velocity+measurement[33]*(1-velocity))):0;
         const double soft=1.-hardness;
-        const double contact=(1+.003*ext[flexId]+.002*ext[glanceId])*(1.+.32*std::abs(std::sin(angle)));
-        const int n=std::max(2,std::min(511,int(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*(measured?(.00005+.00075*soft*soft)*contact:materials[materialOf(p)].contact*bells[profile].contact*
-            (.00007+.0011*soft*soft)*(1.2-.3*velocity)*contact))));
-        const double scale=std::sqrt(p[19]/60.)*velocity*std::pow(10.,hitDb/20.)*std::sin(pi/(2*n));
+        // Flexible sticks broaden the contact. A sliding tip excites
+        // tangential modes, including a small slip on a straight strike.
+        double glance=ext[glanceId]*.01,oblique=std::abs(std::sin(angle));
+        double shear=ext[frictionId]*.01*(.16+.38*glance+.46*oblique);
+        const double contact=(1+.006*ext[flexId]+.4*glance)*(1.+.32*oblique);
+        double duration=measured?.00005+.00075*soft*soft:
+            materials[materialOf(p)].contact*bells[profile].contact*(.00007+.0011*soft*soft)*(1.2-.3*velocity);
+        double samples=std::clamp(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*duration*contact,2.,511.);
+        const double scale=std::sqrt(p[19]/60.)*forceGain*velocity*std::pow(10.,hitDb/20.);
+        for(int j=1;j<16;j++)
+            coupling[j]*=1+shear*std::min(1.,j*.25)*(j%2?1:-1);
         // Keep overlapping contact pulses tied to their individual strike locations.
-        for(int i=0;i<n;i++){
-            double force=scale*std::sin(pi*(i+.5)/n);
+        // Integrate the half-sine across each sample. Fractional pulse
+        // lengths keep small flex, hardness and diameter changes audible.
+        double start=1.;
+        for(int i=0;i<samples;i++){
+            double end=i+1>=samples?-1.:std::cos(pi*(i+1)/samples);
+            double force=scale*.5*(start-end);
             auto& frame=impacts[(cursor+i)&511];
-            double slide=ext[frictionId]*.01*(ext[glanceId]*.01+std::abs(std::sin(angle)))*std::cos(pi*(i+.5)/n);
+            double slide=shear*.5*(start+end);
+            start=end;
             for(int j=0;j<16;j++)frame[j]+=force*coupling[j]*(1+slide*(j%2?1:-1));
         }
     }
@@ -308,7 +331,7 @@ struct Engine {
         for(int b=0;b<maxSlots;b++){
             auto& v=voices[b];v=Voice{};v.reset(a,b);
             v.profile=int(v.p[6]);v.seed+=b*17239;
-            v.gain=std::pow(10.,(v.p[4]+v.p[38])/20.);
+            v.gain=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
         }
     }
     float getParameterValue(int i)const{
@@ -369,34 +392,45 @@ struct Engine {
         changedCCs=0;
         auto begin=std::chrono::steady_clock::now();
         double peak=0;
-        int environment=int(a[spaceId]);
         constexpr double times[]={0,.017,.031,.063,.081},feedback[]={0,.38,.56,.72,.08};
-        double distance=a[roomDistance]/343.,spread=a[roomWidth]/34300.;
-        unsigned early=unsigned(rate*distance),late=unsigned(rate*(distance+times[environment])),wide=unsigned(rate*spread);
-        double send=environment?a[roomId]*.017/std::sqrt(a[roomDistance]):0;
-        double roomL=send*std::sqrt(1-a[roomPan]*.01),roomR=send*std::sqrt(1+a[roomPan]*.01);
-        double transfer=a[linkId]*.000006*(1-.32*a[standId])*(1-.12*a[layoutId]);
         double filter=1-std::exp(-12566/rate);
-        bool sync=a[162]==2&&bpm>0;
-        bool running=a[162]&&(a[162]!=2||playing);
-        if(sync){
-            if(std::abs(phase-beat*2)>.01&&!a[phraseMeter]){
-                step=-1;for(auto& v:voices)v.wait=v.after=0;
-            }
-            phase=beat*2;
-        }
-        if(followHost&&!playing)stopPhrase();
-        if(!running){phase=0;step=-1;if(!a[phraseMeter])for(auto& v:voices)v.wait=v.after=0;}
-        double phraseIncrement=(bpm>0&&a[162]!=1?bpm:a[161])/(30*rate);
-        double increment=(sync?bpm:a[161])/(30*rate);
+        int environment;
+        unsigned early,late,wide;
+        double roomL,roomR,transfer,master,phraseIncrement,increment;
         double gain[maxSlots],left[maxSlots],right[maxSlots],width[maxSlots];
-        for(int i=0;i<slots(a);i++){
-            auto& v=voices[i];v.configure(rate);
-            gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
-            left[i]=std::sqrt(1-v.p[31]*.01);right[i]=std::sqrt(1+v.p[31]*.01);
-            width[i]=v.p[34]*.01;
-        }
-        double master=.48*std::pow(10.,a[171]/20.);
+        bool running;
+        // Learned CCs can precede a note in the same block. Refresh the
+        // same cached controls as a host write without restarting the clock.
+        auto refresh=[&](unsigned frame){
+            environment=int(a[spaceId]);
+            double distance=a[roomDistance]/343.,spread=a[roomWidth]/34300.;
+            early=unsigned(rate*distance);late=unsigned(rate*(distance+times[environment]));wide=unsigned(rate*spread);
+            double send=environment?a[roomId]*.017/std::sqrt(a[roomDistance]):0;
+            roomL=send*std::sqrt(1-a[roomPan]*.01);roomR=send*std::sqrt(1+a[roomPan]*.01);
+            transfer=a[linkId]*.000006*(1-.32*a[standId])*(1-.12*a[layoutId]);
+            bool sync=a[162]==2&&bpm>0;
+            running=a[162]&&(a[162]!=2||playing);
+            phraseIncrement=(bpm>0&&a[162]!=1?bpm:a[161])/(30*rate);
+            increment=(sync?bpm:a[161])/(30*rate);
+            if(sync){
+                double hostPhase=beat*2+frame*increment;
+                if(std::abs(phase-hostPhase)>.01&&!a[phraseMeter]){
+                    step=-1;for(auto& v:voices)v.wait=v.after=0;
+                }
+                phase=hostPhase;
+            }
+            if(!running){phase=0;step=-1;if(!a[phraseMeter])for(auto& v:voices)v.wait=v.after=0;}
+            for(int i=0;i<slots(a);i++){
+                auto& v=voices[i];v.configure(rate);
+                gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
+                if(!v.awake)v.gain=gain[i];
+                left[i]=std::sqrt(1-v.p[31]*.01);right[i]=std::sqrt(1+v.p[31]*.01);
+                width[i]=v.p[34]*.01;
+            }
+            master=.48*std::pow(10.,a[171]/20.);
+        };
+        if(followHost&&!playing)stopPhrase();
+        refresh(0);
         if(multi)for(int b=slots(a);b<maxSlots;b++){
             int channel=2*(b+(b>=4));
             std::fill_n(out[channel],frames,0.f);std::fill_n(out[channel+1],frames,0.f);
@@ -416,7 +450,7 @@ struct Engine {
                             auto c=spec(target);setParameterValue(target,c.low+(c.high-c.low)*d[2]/127.f);mapped=true;
                         }
                     }
-                    if(mapped)continue;
+                    if(mapped){refresh(t);continue;}
                     performanceCC(d[0]&15,k,d[2]&127,rate);
                 }
                 if(s==144&&ev.size>=3&&d[2]){
