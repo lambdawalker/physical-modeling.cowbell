@@ -15,25 +15,71 @@ static void checkPiano(){
     for(int count=1;count<=maxSlots;count++)for(int height:{ui::keys.h,98,80}){
         w.a[slotsId]=count;
         w.keyHeight=height;
-        Workshop::Piano layout(count,height);
+        w.pianoOffset=0;
+        auto layout=w.keyboardLayout();
+        assert(layout.keys[6].rect.w==30&&layout.keys[7].rect.w==16);
+        assert((layout.limit>0)==(count>=8));
+        assert(!w.beginPianoDrag(64,710));
         for(int j=0;j<layout.count;j++){
             auto k=layout.keys[j];
             int y=k.rect.y+k.rect.h-9;
-            int n=layout.action(j);
-            assert(w.pianoAt(k.rect.cx(),y)==n);
-            if(n<count*5||n>=phraseBase)assert(midiAction(w.a,noteForAction(w.a,n))==n);
+            w.pianoOffset=std::clamp(k.rect.cx()-ui::keys.cx(),0,layout.limit);
+            int x=k.rect.cx()-w.pianoOffset,n=layout.action(j);
+            assert(w.pianoAt(x,y)==n);
+            if(n<count*5||n>=phraseBase){
+                assert(midiAction(w.a,noteForAction(w.a,n))==n);
+                if(w.beginPianoDrag(x,y))assert(w.endPianoDrag(x+1,y,write)==n);
+            }
         }
-        for(int i=0;i<6;i++){
-            auto r=ui::pad(i);
-            assert(w.pianoAt(r.cx(),r.cy())==phraseBase+i);
-        }
+        assert(w.pianoAt(ui::keys.x-1,ui::keys.y)==-1);
         assert(w.pianoAt(ui::keys.x,ui::keys.y+height)==-1);
+        assert(w.pianoAt(60,710)==-1);
+        if(layout.limit){
+            // Begin on the far right (including unassigned keys), then
+            // return from a phrase key without sounding either endpoint.
+            assert(w.beginPianoDrag(1088,666));
+            assert(w.movePiano(1700)&&w.pianoOffset==0);
+            assert(w.endPianoDrag(1700,666,write)==-1);
+            assert(w.beginPianoDrag(305,666));
+            assert(w.endPianoDrag(-200,666,write)==-1);
+            assert(w.pianoOffset==layout.limit&&slots(w.a)==count);
+            auto thumb=w.keyboardLayout().thumb();
+            assert(w.beginPianoDrag(thumb.cx(),thumb.cy()));
+            assert(w.endPianoDrag(0,thumb.cy(),write)==-1&&w.pianoOffset==0);
+            assert(w.scrollPiano(600,700,-10)&&w.pianoOffset==layout.limit);
+        }else{
+            assert(!w.beginPianoDrag(600,700)&&!w.scrollPiano(600,700,1));
+        }
         if(count<maxSlots){
-            auto r=layout.keys[6+count*5].rect;
+            auto r=w.keyboardLayout().keys[6+count*5].rect;
             assert(w.pressPiano(r.cx(),r.y+r.h-8,write)==count*5);
             assert(slots(w.a)==count+1);
         }
     }
+    w.a[slotsId]=maxSlots;
+    for(int b=maxSlots-1;b>=0;b--){
+        w.bell=b;w.clampSelection();
+        auto layout=w.keyboardLayout();
+        for(int j=6+5*b;j<11+5*b;j++){
+            auto r=layout.keys[j].rect;
+            assert(r.x>=ui::keys.x&&r.x+r.w<=ui::keys.x+ui::keys.w);
+        }
+        for(int page=0;page<=16;page++){
+            w.page=page;
+            for(int mode=0;mode<=6;mode++){
+                int x=ui::articulationTrack.pixel(mode/6.);
+                assert(!w.click(x,730,true,write));
+                int id=w.at(x,730);
+                assert(id==gestureId(b)&&w.slider(id,x)==mode);
+            }
+        }
+    }
+    assert(w.click(43,690,true,write)&&w.a[gestureId(0)]==int(AutomaticEdge));
+    assert(w.click(245,690,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
+    w.learn=-2;
+    assert(w.click(100,730,true,write)&&w.learn==gestureId(0));
+    w.receive(42*128+90,write);
+    assert(w.a[gestureId(0)]==int(HandBloom)&&w.a[gestureId(1)]==int(OriginalHit));
 }
 
 static void checkButtons(){

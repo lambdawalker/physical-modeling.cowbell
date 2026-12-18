@@ -124,6 +124,10 @@ int main(int argc,char** argv){
         wk.bell=note/5;wk.clampSelection();active=-1;
         trigger(noteForAction(wk.a,note),note%5==1?82:112);dirty=true;
     };
+    auto write=[&](int i,float v){
+        if(i==162&&v==2)v=1;
+        wk.a[i]=v;SDL_LockAudioDevice(device);synth.setParameterValue(i,v);SDL_UnlockAudioDevice(device);
+    };
     while(running){
         pollMidi();
         if(test&&SDL_GetTicks()>=next){
@@ -158,10 +162,6 @@ int main(int argc,char** argv){
                 break;}
             case SDL_MOUSEBUTTONDOWN:{
                 int x=e.button.x,y=e.button.y;
-                auto write=[&](int i,float v){
-                    if(i==162&&v==2)v=1;
-                    wk.a[i]=v;SDL_LockAudioDevice(device);synth.setParameterValue(i,v);SDL_UnlockAudioDevice(device);
-                };
                 if(wk.click(x,y,threeD,write,e.button.button==3)){active=-1;dirty=true;}
                 else if(ui::vibration.contains(x,y)){pose.vibrate=!pose.vibrate;pose.vibration=0;dirty=true;}
                 else if(ui::model.contains(x,y)){threeD=!threeD;dirty=true;drag=false;}
@@ -169,23 +169,28 @@ int main(int argc,char** argv){
                     int pad=wk.flatPad(x,y,e.button.button==3);
                     if(pad>=0){trigger(noteForAction(wk.a,5*wk.bell+pad),112);dirty=true;}
                 }
+                else if(wk.beginPianoDrag(x,y))dirty=true;
                 else if(int note=wk.pressPiano(x,y,write);note>=0)playKey(note);
                 else if(int target=wk.at(x,y);target>=0){slider=target;change(x);}
                 else if(threeD&&ui::resetView.contains(x,y)){pose.resetView();dirty=true;}
                 else if(threeD&&ui::stage.contains(x,y)){
                     int u=display.pixel(x-ui::stage.x),v=display.pixel(y-ui::stage.y);
                     if(u>=0&&v>=0&&u<display.picks.w&&v<display.picks.h&&display.picks[v][u]>=100){
-                        wk.bell=wk.micDrag=display.picks[v][u]-100;wk.page=9;x0=x;y0=y;active=-1;dirty=true;break;
+                        wk.bell=wk.micDrag=display.picks[v][u]-100;wk.clampSelection();wk.page=9;x0=x;y0=y;active=-1;dirty=true;break;
                     }
                     drag=true;moved=false;x0=x;y0=y;}
                 break;}
             case SDL_MOUSEBUTTONUP:{
+                if(wk.pianoDrag!=Workshop::idle){
+                    playKey(wk.endPianoDrag(e.button.x,e.button.y,write));dirty=true;break;
+                }
                 int x=display.pixel(e.button.x-ui::stage.x),y=display.pixel(e.button.y-ui::stage.y);
                 if(drag&&!moved&&x>=0&&x<display.picks.w&&y>=0&&y<display.picks.h&&display.picks[y][x]>=0&&display.picks[y][x]<phraseBase){
                     int p=display.picks[y][x];if(wk.rack){wk.bell=p/5;wk.clampSelection();p%=5;active=-1;}trigger(noteForAction(wk.a,5*wk.bell+(e.button.button==3?(p?1:3):p)),112);dirty=true;
                 }
                 drag=false;slider=-1;wk.micDrag=-1;break;}
             case SDL_MOUSEMOTION:
+                if(wk.movePiano(e.motion.x)){dirty=true;break;}
                 if(wk.micDrag>=0){
                     SDL_LockAudioDevice(device);
                     for(int j:{32,33}){
@@ -206,7 +211,9 @@ int main(int argc,char** argv){
                 }break;
             case SDL_MOUSEWHEEL:{
                 int x,y;SDL_GetMouseState(&x,&y);
-                if(!threeD||wk.picking||!ui::stage.contains(canvas.localX(x),canvas.localY(y)))break;
+                x=canvas.localX(x);y=canvas.localY(y);
+                if(wk.scrollPiano(x,y,e.wheel.x?e.wheel.x:e.wheel.y)){dirty=true;break;}
+                if(!threeD||wk.picking||!ui::stage.contains(x,y))break;
                 pose.zoom=std::clamp(pose.zoom+.07f*e.wheel.y,.55f,1.65f);dirty=true;break;}
             }
         }

@@ -30,7 +30,7 @@ Mallet angle changes the direction and duration of contact.
 
 LP ES-15 Salsa Barrio defaults to handheld with a medium pitch and a clear contrast between mouth and back. In More > Mount you can override the profile setting. The profile uses 184.15 mm from the 7-1/4 inch product title, although LP also lists 8 inches in the features. Opening and wall thickness remain estimates. The profile uses a dedicated 16-mode synthesis model fitted to a 7.31-second handheld recording. Eight likely mouth hits and nine likely body taps informed the separate excitation weights. The main mouth peak is near 484 Hz and the strongest body partials cluster around 2279, 2715 and 3412 Hz. The recording includes the player and room, so these are approximate performance characteristics. Use factory modes on this bell and reset Shell to hear the new fit. External measured-mode imports override the factory model. The model uses brushed steel as its material reference.
 
-Use + and - to change the bell count from 1 to 13. Click a dimmed number or a piano key marked + to extend the rack. The keyboard fits more keys as you add bells. Reducing the count silences the removed bells and keeps their settings. Save the arrangement in Library. Each position has its own profile, chosen with the arrows beside its name.
+Use + and - to change the bell count from 1 to 13. Click a dimmed number or a piano key marked + to extend the rack. The keys stay the same width as you add bells. Reducing the count silences the removed bells and keeps their settings. Save the arrangement in Library. Each position has its own profile, chosen with the arrows beside its name.
 
 The numbered slots are independent of the instrument names. Shell > Material starts at the profile material. Cycle through stainless steel, brass, glass, ceramic, maple, bronze, aluminium and steel to override it. Reset shell restores the profile material and dimensions. The new designs use synthetic modal parameters and estimated material properties.
 
@@ -51,7 +51,7 @@ open mouth, muted body, open body, muted mouth and choke in that order.
     Bell 3     A S D F G    MIDI 70-74
     Bell 4     H J K L Z    MIDI 75-79
 
-Press a phrase pad or send one MIDI note to play two bars of salsa.
+Press a phrase key or send one MIDI note to play two bars of salsa.
 The left column begins on the two side of son clave. The right column
 begins on the three side. The two sides swap order between versions.
 
@@ -73,7 +73,11 @@ Legacy MIDI 56 restores single strokes on 56-75, with phrases on 76-81.
 Split MIDI 60 restores the previous phrase triggers on 65-70. C4 / MIDI 60 restores phrases on 80–85. These compatibility modes keep the visual order and letter shortcuts while changing MIDI assignments.
 Older kit files load their matching layout. Letter shortcuts stay the same.
 
-The six teal piano keys to the left of middle C and the left pads trigger phrases.
+The six piano keys to the left of middle C trigger phrases. The first three
+black keys are X, V and N. The teal white keys are C, B and M.
+When the rack outgrows the keyboard, drag the keys horizontally or use the
+scroll bar below them. The mouse wheel also moves the visible range.
+Dragging does not play notes. Select a bell number to bring its keys into view.
 The amber markers show the selected bell's keys. A strike lights the key
 and briefly displays the bell and articulation over the instrument.
 In a DAW, keyboard shortcuts depend on the host passing letters to the editor.
@@ -88,8 +92,12 @@ software depth buffer for the standalone viewport.
 Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
 ## Hand Bloom and edge strikes
 
-Select Bell 1. Click Hand Bloom in the header. Use the selector at the top right
-to change Original to Hand Bloom. Set Grip to 90%, Opening duration to 100 ms,
+The Articulation slider beside the piano selects one of seven gestures for
+the current bell. Drag the slider, click a stop or step with the arrows.
+It shares the Gesture setting on Hand Bloom, Edge and Contact and follows CC26.
+
+Select Bell 1. Move Articulation to Hand Bloom and open Hand Bloom in the
+header. Set Grip to 90%, Opening duration to 100 ms,
 Release delay to 0 and Final grip to 5%. Play R for a muted mouth hit. Compare
 with Original, then repeat with a shorter opening on a fast-decaying bell.
 The new gestures use the existing five notes for each slot. T always chokes.
@@ -144,7 +152,7 @@ Use the numbered buttons along the top to select a bell for editing and playing.
 - Mallet combines wood, rubber, nylon or felt with mass, diameter, hardness and wear. Rebound adds a weaker delayed strike. Set it to zero for one clean contact.
 - Player applies to the kit. Each bell keeps its own stroke history. Try repeating Q at 0% and 100% Alternation. The second setting alternates a strong stroke near the mouth with a lighter stroke farther back, even after pauses. Chokes and rebounds leave the order alone.
 - Hand drift moves the aim slowly. Muscle memory keeps each stroke closer to its previous placement on the same side. Raise Position variation or Hand drift to hear it. Momentum adds force to quick repeats within 550 ms. Accents bring out differences in MIDI velocity. Fatigue builds over 32 strokes and resets after a 650 ms pause.
-- Microtiming delays sequenced strokes by up to the selected number of milliseconds. It leaves live input alone. Precise disables timing variation on the step sequencer. The six phrase pads keep their own patterns and use the Microtiming slider.
+- Microtiming delays sequenced strokes by up to the selected number of milliseconds. It leaves live input alone. Precise disables timing variation on the step sequencer. The six phrase keys keep their own patterns and use the Microtiming slider.
 - Mix adjusts the selected bell's trim, pan, mic distance, angle, width and mute. Each microphone sits below and in front of its bell. At zero degrees it points at the mouth. Mic angle turns the capsule off axis. Distance is compressed visually to keep the kit in view. Master controls the full kit. Groove's Sympathy slider lets strikes excite nearby modes of the other bells. Groove patterns repeat every two bars of 4/4. Use Arrange > Auto fill for variations every 4, 8 or 16 bars. Solo patterns target numbered positions. Ensemble uses all enabled bells, repeating the four parts across banks.
 - The waveform icon beside the cube toggles vibration. Amber means enabled. Click the third viewport icon to cycle through Natural (eye), Impact (burst), Resonance (rings) and Slow motion (clock). Hover to see the current mode name. Resonance colors the surface using four groups of simulated mode energies. The spatial map and slow motion are illustrations. Slow motion leaves audio timing unchanged. Switch 3D off to reduce rendering work.
 

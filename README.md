@@ -30,7 +30,9 @@ Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke
 
 ### Hand Bloom and edge strikes
 
-On Bell 1, open **Hand Bloom** and choose **Hand Bloom** in the top-right Gesture selector. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
+When the rack extends beyond the piano, drag the keys or the scroll bar horizontally. Selecting a numbered bell brings its keys into view. The six keys before middle C play the salsa phrases.
+
+On Bell 1, move the **Articulation** slider beside the piano to **Hand Bloom**. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
 
 [Listen to the eight strikes](Demos/Hand-Bloom.wav) individually, then together at 0:08. [Drag the one-bar MIDI example](Demos/Hand-Bloom.mid) into a track with Foundry 3.4.0 or later. Use Bell 1 with the default controller map and keep the CC events. The example changes grip and gesture on each eighth note. It resets both to zero at the bar line.
 

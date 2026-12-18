@@ -212,7 +212,16 @@ class Editor final : public UI {
     }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        auto write=[&](int i,float v){
+            if(wk.a[i]==v)return;
+            wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
+        };
         if(!e.press){
+            if(wk.pianoDrag!=Workshop::idle){
+                int n=wk.endPianoDrag(x,y,write);
+                if(n>=0)playKey(n);
+                repaint();return true;
+            }
             if(wk.micDrag>=0){
                 for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
                 wk.micDrag=-1;return true;
@@ -229,14 +238,11 @@ class Editor final : public UI {
             }
             dragging=false;return true;
         }
-        auto write=[&](int i,float v){
-            if(wk.a[i]==v)return;
-            wk.a[i]=v;editParameter(i,true);setParameterValue(i,v);editParameter(i,false);
-        };
         if(wk.click(x,y,threeD,write,e.button==3)){
             values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
             preview();repaint();return true;
         }
+        if(wk.beginPianoDrag(x,y)){repaint();return true;}
         if(int note=wk.pressPiano(x,y,write);note>=0){playKey(note);return true;}
         if(int target=wk.at(x,y);target>=0){
             slider=target;editParameter(slider,true);change(x);return true;
@@ -264,7 +270,7 @@ class Editor final : public UI {
         if(ui::stage.contains(x,y)){
             int item=pick(x,y);
             if(item>=100){
-                wk.bell=wk.micDrag=item-100;values=wk.values();wk.page=9;
+                wk.bell=wk.micDrag=item-100;wk.clampSelection();values=wk.values();wk.page=9;
                 for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,true);
                 downX=x;downY=y;preview();repaint();return true;
             }
@@ -281,6 +287,7 @@ class Editor final : public UI {
             }
             downX=x;downY=y;dirty=true;repaint();return true;
         }
+        if(wk.movePiano(x)){repaint();return true;}
         if(wk.hover(x,y))repaint();
         if(slider>=0){change(x);return true;}
         if(!dragging)return false;
@@ -291,7 +298,9 @@ class Editor final : public UI {
         downX=x;downY=y;dirty=true;return true;
     }
     bool onScroll(const ScrollEvent& e) override {
-        if(!threeD||wk.picking||!ui::stage.contains(view().localX(e.pos.getX()),view().localY(e.pos.getY())))return false;
+        int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.scrollPiano(x,y,e.delta.getX()?e.delta.getX():e.delta.getY())){repaint();return true;}
+        if(!threeD||wk.picking||!ui::stage.contains(x,y))return false;
         pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
         dirty=true;return true;
     }
