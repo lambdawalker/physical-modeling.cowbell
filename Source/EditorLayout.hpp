@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-#include "vendor/pulso/common/include/pm/ui/painter.hpp"
+#include "vendor/pulso/common/include/pm/ui/controls.hpp"
 
 using Canvas = pm::ui::Canvas<1120, 800>;
 namespace ui {
@@ -10,45 +10,50 @@ using pm::ui::Type;
 using enum pm::ui::Type;
 using pm::ui::sizes;
 
-constexpr unsigned background=0x111315,surface=0x1b1c1e,well=0x0c0e11,raised=0x282a2c,
-                   edge=0x3e3a36,ink=0x132023,paper=0xededf1,sand=0xe0cdb6,
-                   teal=0x46dfca,amber=0xffbf6c,muted=0x99918a;
-
-constexpr Rect profile{115,12,204,33},profileName= {140,12,154,33};
-constexpr Rect minusBell{323,13,31,31},plusBell{358,13,31,31};
-constexpr Rect gestureTab(int i){return i==0?Rect{401,13,96,31}:Rect{503+70*(i-1),13,65,31};}
+using namespace pm::ui::theme;
+using pm::ui::profile;
+using pm::ui::profileName;
+using pm::ui::playDial;
+using pm::ui::variationSwitch;
+using pm::ui::rowDial;
+using pm::ui::articulationDial;
+using pm::ui::stepDial;
+using Painter=pm::ui::theme::Brush;
+constexpr Rect minusBell{357,15,32,35},plusBell{394,15,32,35};
+constexpr Rect gestureTab(int i){return i==0?Rect{158,90,101,31}:Rect{264+79*(i-1),90,74,31};}
 constexpr Rect gestureSelect{902,73,202,27};
-constexpr Rect slot(int i){return {653+35*i,13,31,31};}
-constexpr Rect viewport{16,73,628,486},stage{28,135,foundry::W,foundry::H};
+constexpr Rect viewport{16,73,628,499},stage{28,135,foundry::W,foundry::H};
 constexpr Rect model{32,90,35,31},vibration{71,90,35,31},mode{110,90,35,31};
 constexpr Rect focus{430,93,106,25},resetView{544,93,88,25};
 constexpr Rect flatPad(int i){return {stage.x+308*i,stage.y,296,stage.h};}
 constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};
 constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
-constexpr Rect articulation{16,642,260,142},articulationSlider{26,716,240,52};
+constexpr Rect articulation{16,642,260,142};
 constexpr Rect articulationStep(int i){return {30+202*i,677,30,30};}
 constexpr Rect keyboard{292,642,812,142},keys=keyboard.inset(8);
 constexpr Rect keyboardScroll{keys.x,keys.y+keys.h-15,keys.w,16};
-constexpr Rect side{660,108,444,451},sideAction{956,73,148,26};
+constexpr Rect side{660,108,444,464},sideAction{956,73,148,26};
 constexpr Rect row(int j){return {672,122+61*j,420,48};}
 constexpr Rect rowButton(int j){return {672,row(j).y+4,420,40};}
+constexpr Rect choiceCC(int j){return {1026,row(j).cy()-11,63,22};}
 constexpr Rect restore{672,126,420,36},transport{672,509,420,36};
 constexpr Rect gridCell(int col,int row){return {702+col*24,122+row*37,21,32};}
-constexpr Rect stroke{672,280,154,36},velocity{832,280,126,36},timing{964,280,128,36};
+constexpr Rect stroke{672,286,114,38},velocity{797,285,137,42},timing{949,285,140,42};
 constexpr Rect chain(int j){return {672+j%4*106,362+j/4*44,102,38};}
 constexpr Rect copyPreset{672,466,124,36},play{802,466,124,36},exportMidi{932,466,160,36};
 constexpr Rect systemRow(int j){return {672,220+j*47,420,40};}
 
-constexpr Track articulationTrack{44,248};
-constexpr Track valueTrack{678,942},variationTrack{978,1086},wideTrack{678,1086};
-constexpr int playY[]={169,208,297,336,375,414,477};
-constexpr Rect variationSwitch(int j){return {972,playY[j]-23,28,12};}
-inline int playRow(int y){
-    for(int j=0;j<7;j++)if(y>=playY[j]-27&&y<playY[j]+10)return j;
-    return -1;
-}
 
-inline constexpr pm::ui::Palette palette{well,raised,edge,ink,paper,teal};
-using Painter = pm::ui::Painter<palette>;
+// Display codes follow stored profile IDs, independently of menu ordering.
+constexpr const char* codes[]={
+    "ORIG","206A","205 TIM","229 MAM","204A BB","228 SR",
+    "GLACIER","BLU HR","PORC","IRONWD","SUNSET","SILVER",
+    "COBRE","N STAR","ES-15","ES-13","PCB6","206AVH",
+    "TC-4","CMS 5","CMS 6","CMS 7","HRCH 5","HRCH 7",
+    "HRCH 9","ROSA 4","ROSA 5","ROSA 7","ES-12","ES-3",
+    "ES-8","ES-14","ES-10","ES-11","ES-17",
+};
+static_assert(std::size(codes)==bellCount);
+constexpr pm::ui::Slots strip{{446,10,659,46},maxSlots,6};
 } // namespace ui

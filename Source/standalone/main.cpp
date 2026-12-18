@@ -65,7 +65,7 @@ void draw(){
         if(active>=0){
             SDL_LockAudioDevice(device);
             unsigned code=unsigned(wk.values()[5]);
-            pose.response(unsigned(wk.values()[16]));
+            foundry::applyResponse(pose,unsigned(wk.values()[16]));
             pose.ring(unsigned(wk.values()[17]));
             SDL_UnlockAudioDevice(device);
             if(code)pose.contact(code);
@@ -105,7 +105,7 @@ int main(int argc,char** argv){
     if(!device){SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Audio unavailable",SDL_GetError(),window);return 3;}
     openMidi();SDL_PauseAudioDevice(device,0);
     bool running=true,dirty=true,drag=false,moved=false;
-    int slider=-1,x0=0,y0=0,testIndex=0;
+    int knob=-1,x0=0,y0=0,testIndex=0;
     Uint32 next=0;
     auto cycle=[&](int direction){
         SDL_LockAudioDevice(device);
@@ -114,9 +114,9 @@ int main(int argc,char** argv){
         SDL_UnlockAudioDevice(device);
         dirty=true;
     };
-    auto change=[&](int x){
-        float v=wk.slider(slider,x);wk.a[slider]=v;
-        SDL_LockAudioDevice(device);synth.setParameterValue(slider,v);SDL_UnlockAudioDevice(device);
+    auto change=[&](int y){
+        float v=wk.turned(knob,y);wk.a[knob]=v;
+        SDL_LockAudioDevice(device);synth.setParameterValue(knob,v);SDL_UnlockAudioDevice(device);
         dirty=true;
     };
     auto playKey=[&](int note){
@@ -127,6 +127,7 @@ int main(int argc,char** argv){
     };
     auto write=[&](int i,float v){
         if(i==162&&v==2)v=1;
+        v=clean(i,v);
         wk.a[i]=v;SDL_LockAudioDevice(device);synth.setParameterValue(i,v);SDL_UnlockAudioDevice(device);
     };
     while(running){
@@ -146,13 +147,20 @@ int main(int argc,char** argv){
             }
             switch(e.type){
             case SDL_QUIT:running=false;break;
-            case SDL_WINDOWEVENT:if(e.window.event==SDL_WINDOWEVENT_DISPLAY_CHANGED||e.window.event==SDL_WINDOWEVENT_EXPOSED||e.window.event==SDL_WINDOWEVENT_SIZE_CHANGED)dirty=true;break;
+            case SDL_WINDOWEVENT:
+                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;drag=false;dirty=true;}
+                if(e.window.event==SDL_WINDOWEVENT_DISPLAY_CHANGED||e.window.event==SDL_WINDOWEVENT_EXPOSED||e.window.event==SDL_WINDOWEVENT_SIZE_CHANGED)dirty=true;break;
             case SDL_USEREVENT+1:{
                 int d=e.user.code;SDL_LockAudioDevice(device);
                 if(queued<128)queue[queued++]={0,3,{(uint8_t)d,(uint8_t)(d>>8),(uint8_t)(d>>16)}};
                 SDL_UnlockAudioDevice(device);break;}
             case SDL_USEREVENT:trigger(e.user.code/128,e.user.code%128);dirty=true;break;
             case SDL_KEYDOWN:{
+                if(wk.input.active()){
+                    if(!(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)))
+                        wk.type(pm::ui::editorKey(e.key.keysym.sym,SDLK_KP_0,SDLK_KP_1,SDLK_KP_ENTER,SDLK_KP_PERIOD,SDLK_KP_MINUS),write);
+                    dirty=true;break;
+                }
                 if(e.key.keysym.sym==SDLK_LEFT)cycle(-1);
                 if(e.key.keysym.sym==SDLK_RIGHT)cycle(1);
                 if(e.key.keysym.sym==SDLK_ESCAPE){
@@ -172,7 +180,7 @@ int main(int argc,char** argv){
                 }
                 else if(wk.beginPianoDrag(x,y))dirty=true;
                 else if(int note=wk.pressPiano(x,y,write);note>=0)playKey(note);
-                else if(int target=wk.at(x,y);target>=0){slider=target;change(x);}
+                else if(int target=wk.at(x,y);target>=0){knob=wk.beginTurn(target,y);}
                 else if(threeD&&ui::resetView.contains(x,y)){pose.resetView();dirty=true;}
                 else if(threeD&&ui::stage.contains(x,y)){
                     int u=display.pixel(x-ui::stage.x),v=display.pixel(y-ui::stage.y);
@@ -189,7 +197,7 @@ int main(int argc,char** argv){
                 if(drag&&!moved&&x>=0&&x<display.picks.w&&y>=0&&y<display.picks.h&&display.picks[y][x]>=0&&display.picks[y][x]<phraseBase){
                     int p=display.picks[y][x];if(wk.rack){wk.bell=p/5;wk.clampSelection();p%=5;active=-1;}trigger(noteForAction(wk.a,5*wk.bell+(e.button.button==3?(p?1:3):p)),112);dirty=true;
                 }
-                drag=false;slider=-1;wk.micDrag=-1;break;}
+                drag=false;knob=-1;wk.micDrag=-1;break;}
             case SDL_MOUSEMOTION:
                 if(wk.movePiano(e.motion.x)){dirty=true;break;}
                 if(wk.micDrag>=0){
@@ -202,7 +210,7 @@ int main(int argc,char** argv){
                     SDL_UnlockAudioDevice(device);x0=e.motion.x;y0=e.motion.y;dirty=true;break;
                 }
                 if(wk.hover(e.motion.x,e.motion.y))dirty=true;
-                if(slider>=0)change(e.motion.x);
+                if(knob>=0)change(e.motion.y);
                 else if(drag){
                     int dx=e.motion.x-x0,dy=e.motion.y-y0;
                     if(moved||abs(dx)+abs(dy)>3){

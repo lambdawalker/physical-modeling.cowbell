@@ -6,6 +6,14 @@ A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, p
 
 ![Foundry showing four bells and MIDI controls](Screenshots/Viewport.png)
 
+## Editing controls
+
+The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4.
+
+Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
+
+The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. The small switch bypasses and restores the depth. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+
 ## Install
 
 Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **FoundryMulti.vst3**. Choose the folder your DAW scans, then rescan after installation. The standalone application has a separate location.
@@ -32,7 +40,7 @@ Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke
 
 When the rack extends beyond the piano, drag the keys or the scroll bar horizontally. Selecting a numbered bell brings its keys into view. The six keys before middle C play the salsa phrases.
 
-On Bell 1, move the **Articulation** slider beside the piano to **Hand Bloom**. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
+On Bell 1, move the **Articulation** knob beside the piano to **Hand Bloom**. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
 
 [Listen to the eight strikes](Demos/Hand-Bloom.wav) individually, then together at 0:08. [Drag the one-bar MIDI example](Demos/Hand-Bloom.mid) into a track with Foundry 3.4.0 or later. Use Bell 1 with the default controller map and keep the CC events. The example changes grip and gesture on each eighth note. It resets both to zero at the bar line.
 
@@ -63,7 +71,7 @@ scripts/build.sh
 packaging/linux-windows.sh
 ```
 
-The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
+The build checks controller routing, strikes, kits and knob ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
 
 ## Repository
 
