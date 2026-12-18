@@ -103,7 +103,7 @@ class Editor final : public UI {
         if(i==slotsId){wk.clampSelection();values=wk.values();active=-1;preview();dirty=true;}
         if(slotOf(i)<0){
             if((i>=extension&&i<=layoutId)||i>=extraParts)dirty=true;
-            if(i<cpuMeter||i==slotsId||(i>=extraParts&&i<extraGrid)||wk.page>=12||wk.compact)repaint();
+            if(i>=gestureStart||i<cpuMeter||i==slotsId||(i>=extraParts&&i<extraGrid)||wk.page>=12||wk.compact)repaint();
             return;
         }
         if(fieldOf(i)==5&&v)wk.strike(slotOf(i),unsigned(v));

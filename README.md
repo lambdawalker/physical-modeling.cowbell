@@ -19,7 +19,7 @@ Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **Fou
 Get an installer from Releases. For a newer untagged build, sign in to GitHub and download `foundry-packages` or `foundry-macos-installer` from the successful build run. Extract the artifact ZIP before opening the installer.
 
 - **Windows** — Click Browse to choose a writable directory. Silent setup accepts `/S /VST3DIR="D:\Audio\VST3"`. Remove Foundry through Installed apps.
-- **Linux** — Run `sudo apt install ./Foundry-3.3.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
+- **Linux** — Run `sudo apt install ./Foundry-3.4.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
 - **macOS** — Open the disk image and run **Install Foundry**. Click **Choose Folder** to change the destination. The standalone app goes in `~/Applications`. To uninstall, remove Foundry.app and the two Foundry VST3 bundles.
 
 Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. The portable standalone archives need no plug-ins.
@@ -27,6 +27,12 @@ Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and u
 ## First notes
 
 Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The picker and arrows follow alphabetical order, with ES-8 before ES-10. Saved kits keep their original profile numbers. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
+
+### Hand Bloom and edge strikes
+
+On Bell 1, open **Hand Bloom** and choose **Hand Bloom** in the top-right Gesture selector. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
+
+[Listen to the eight strikes](Demos/Hand-Bloom.wav) individually, then together at 0:08. [Drag the one-bar MIDI example](Demos/Hand-Bloom.mid) into a track with Foundry 3.4.0 or later. Use Bell 1 with the default controller map and keep the CC events. The example changes grip and gesture on each eighth note. It resets both to zero at the bar line.
 
 ### Compare the sounds
 
@@ -55,7 +61,7 @@ scripts/build.sh
 packaging/linux-windows.sh
 ```
 
-The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 78 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
+The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
 
 ## Repository
 

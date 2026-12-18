@@ -196,8 +196,11 @@ inline int midiAction(const float* p,int note){
     int action=old<20?old:old<26?phraseBase+old-20:old-6;
     return action>=phraseBase||action<slots(p)*5?action:-1;
 }
-inline bool meter(int i){if((i>=cpuMeter&&i<slotsId)||i>=extraBands)return true;if(i==phraseMeter)return true;int j=fieldOf(i);return slotOf(i)>=0&&(j==5||j==16||j==17||j==39);}
+inline bool meter(int i){if((i>=cpuMeter&&i<slotsId)||(i>=extraBands&&i<gestureStart))return true;if(i==phraseMeter)return true;int j=fieldOf(i);return slotOf(i)>=0&&(j==5||j==16||j==17||j==39);}
 inline bool discrete(int i){
+ if(i>=gestureStart){
+    int f=gestureField(i);return f==gestureMode||f==openingCurve||f==stickZone||f==gestureCCs;
+ }
  if(i==slotsId||i>=extraGrid)return true;
  if(slotOf(i)>=4)i=fieldOf(i);
  if(i>=extension)return studioDiscrete(partAlias(i));
@@ -205,6 +208,7 @@ inline bool discrete(int i){
  int j=i%stride;return j==6||j==18||j==23||j==35||j==36;
 }
 inline Control spec(int i){
+ if(i>=gestureStart)return gestureControls[gestureField(i)];
  if(i==slotsId)return {"Bell count","count","",1,13,4};
  if(i>=extraBands)return studioSpec(cpuMeter);
  if(i>=extraGrid)return studioSpec(gridStart);

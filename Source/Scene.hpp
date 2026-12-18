@@ -37,7 +37,8 @@ struct Pose {
         position=float((code>>11)&127)/127;
         angle=(float(code>>18)*2-15)*.017453293f;
     }
-    bool body=false;
+    float lip=0,slide=0;
+    bool body=false,bloom=false;
 };
 // A fast approach, a brief contact frame and a damped return.
 // Evaluate from elapsed time so the trajectory is independent of frame rate.
@@ -53,7 +54,7 @@ inline void swing(Pose& p,float t,float velocity,bool muted,bool choke){
         p.hit=u*u*(2-u);
     }else{
         float age=t-attack;
-        float loss=6.91f/std::max(.04f,p.decay*p.decayRatio)+46*p.grip*p.grip+(muted?60:0);
+        float loss=6.91f/std::max(.04f,p.decay*p.decayRatio)+46*p.grip*p.grip+(muted&&!p.bloom?60:0);
         float envelope=energy*expf(-age*loss);
         // Time-stretch the visible wave so its individual crests remain legible.
         p.waveAge=age;
@@ -334,7 +335,8 @@ struct Mesh {
     }
     void single(Pose p){
         pose=p;
-        const float y=pose.body ? .07f+.40f*pose.position : -.96f;
+        const float faceY=pose.body ? .07f+.40f*pose.position : -.96f;
+        const float y=faceY+(-1.02f-faceY)*pose.lip;
         const float aim=pose.body ? -.30f+.28f*pose.position : -.16f+.52f*pose.position;
         // Rounded rectangular cross-sections with a folded lip and hollow interior.
         struct Ring {float y,w,d; int material;};
@@ -436,6 +438,7 @@ struct Mesh {
         // touches the outer steel surface and the shaft angles away from it.
         float h=pose.hit;
         float z=pose.body ? .404f-.12f*y : .538f;
+        z+=(.538f-z)*pose.lip;
         float rest=(rack?.18f:.48f)+.15f*(pose.position-.27f);
         float tx=rest+(aim-rest)*h;
         // Lead with the wrist on body strokes so the long grip clears the rim.
@@ -449,6 +452,7 @@ struct Mesh {
             tilt=2.50f-.21f*h;
             sweep=-.46f+.22f*pose.angle+(pose.body?.99f:.67f)*h;
         }
+        sweep+=.32f*pose.slide*h;
         float a=cosf(tilt),b=sinf(tilt),c=cosf(sweep),d=sinf(sweep);
         // A raised, beveled circular marker centered on the mallet's contact.
         // Its lower arc can straddle the open lip. The waves stay on the metal.

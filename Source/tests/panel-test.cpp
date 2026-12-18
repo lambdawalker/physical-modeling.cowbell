@@ -100,6 +100,18 @@ int main(){
     assert(click(ui::profile.x+6,27)&&w.values()[6]==bellOrder[bellCount-2]);
     assert(click(ui::profile.x+ui::profile.w-6,27)&&w.values()[6]==bellOrder.back());
     assert(click(ui::profile.x+ui::profile.w-6,27)&&w.values()[6]==bellOrder.front());
+    auto write=[&](int id,float value){w.a[id]=value;};
+    for(int j=0;j<3;j++){
+        auto tab=ui::gestureTab(j);
+        assert(w.click(tab.cx(),tab.cy(),true,write)&&w.page==14+j);
+        assert(w.click(ui::gestureSelect.cx(),ui::gestureSelect.cy(),true,write));
+        assert(w.a[gestureId(2)]==j+1);
+    }
+    w.learn=-2;
+    assert(w.click(794,ui::row(4).cy(),true,write));
+    w.receive(72*128+127,write);
+    assert(w.a[gestureId(2,pairSensitivity)]==100);
+    assert(learnTarget(int(w.a[mapStart]))==gestureId(2,pairSensitivity));
     auto endpoints=[&](int id,int left,int right,int y){
         assert(w.at(left,y)==id&&w.at(right,y)==id);
         auto c=spec(id);
@@ -107,8 +119,8 @@ int main(){
         assert(std::abs(w.slider(id,right)-c.high)<.0001);
     };
     for(w.bell=0;w.bell<maxSlots;w.bell++){
-        for(w.page=0;w.page<12;w.page++){
-            if(w.page==6)continue;
+        for(w.page=0;w.page<17;w.page++){
+            if(w.page==6||w.page==12||w.page==13)continue;
             for(int j=0;j<7;j++){
                 if(!w.page){
                     endpoints(w.base()+rows[j],ui::valueTrack.left,ui::valueTrack.right,ui::playY[j]);

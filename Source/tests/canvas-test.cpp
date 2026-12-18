@@ -41,7 +41,7 @@ int main(){
         }
     }
     w.a[slotsId]=maxSlots;w.bell=maxSlots-1;w.clampSelection();
-    for(w.page=0;w.page<14;w.page++)display.paint({1120,800},w,p,-1,false);
+    for(w.page=0;w.page<17;w.page++)display.paint({1120,800},w,p,-1,false);
     w.page=0;
     w.announce(w.bell*5);
     display.paint({1120,800},w,p,0,true);

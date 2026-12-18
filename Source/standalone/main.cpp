@@ -215,7 +215,7 @@ int main(int argc,char** argv){
         if(wk.a[ccMeter]!=synth.a[ccMeter]){
             wk.receive(int(synth.a[ccMeter]),[&](int i,float v){wk.a[i]=v;synth.setParameterValue(i,v);});dirty=true;
         }
-        for(int i=cpuMeter;i<total;i++){
+        for(int i=cpuMeter;i<gestureStart;i++){
             if(i==slotsId)i=extraBands;
             if((wk.page>=12||wk.compact)&&wk.a[i]!=synth.a[i])dirty=true;
             wk.a[i]=synth.a[i];
@@ -224,6 +224,9 @@ int main(int argc,char** argv){
         if(phrase!=wk.a[phraseMeter]){wk.a[phraseMeter]=phrase;dirty=true;}
         for(int b=0;b<slots(wk.a);b++){
             int k=baseFor(b);
+            for(int i=gestureId(b);i<gestureId(b+1);i++){
+                if(wk.a[i]!=synth.a[i]){wk.a[i]=synth.a[i];dirty=true;}
+            }
             for(auto mapping:performanceCCs){
                 int i=k+mapping.field;
                 if(wk.a[i]!=synth.a[i]){wk.a[i]=synth.a[i];dirty=true;}

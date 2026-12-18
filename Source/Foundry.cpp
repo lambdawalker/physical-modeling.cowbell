@@ -11,7 +11,7 @@ public:
     const char* getLabel() const override {return "Foundry";}
     const char* getMaker() const override {return "Foundry";}
     const char* getLicense() const override {return "MIT";}
-    uint32_t getVersion() const override {return d_version(3,3,0);}
+    uint32_t getVersion() const override {return d_version(3,4,0);}
 #ifdef FOUNDRY_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
         const char* names[]={"Bell_1","Bell_2","Bell_3","Bell_4","Room","Bell_5","Bell_6","Bell_7","Bell_8","Bell_9","Bell_10","Bell_11","Bell_12","Bell_13"};
@@ -25,7 +25,11 @@ public:
     void initParameter(uint32_t i,Parameter& a) override {
         auto k=spec(i);
         char name[80],symbol[80];
-        if(i>=extra&&i<extraGrid){
+        if(i>=gestureStart){
+            int b=(i-gestureStart)/gestureFields+1;
+            snprintf(name,sizeof name,"Bell %d %s",b,k.name);
+            snprintf(symbol,sizeof symbol,"gesture_%d_%s",b,k.symbol);
+        }else if(i>=extra&&i<extraGrid){
             snprintf(name,sizeof name,"Bell %d %s",i<extraParts?slotOf(i)+1:5+(int(i)-extraParts)/perBell,k.name);
             snprintf(symbol,sizeof symbol,"rack_%u",i);
         }else if(i>=extension){
@@ -43,9 +47,17 @@ public:
         }
         a.name=name;a.symbol=symbol;a.unit=k.unit;
         a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
-        if(!meter(i)&&(i<gridStart||(i>=slotsId&&i<extraGrid))&&discrete(i))a.hints|=kParameterIsInteger;
-        if((i>=cal&&i<legacyMap)||(i>=chainStart&&i<slotsId)||i>=extraGrid)a.hints|=kParameterIsHidden;
+        if(!meter(i)&&(i<gridStart||(i>=slotsId&&i<extraGrid)||i>=gestureStart)&&discrete(i))a.hints|=kParameterIsInteger;
+        if((i>=cal&&i<legacyMap)||(i>=chainStart&&i<slotsId)||(i>=extraGrid&&i<gestureStart))a.hints|=kParameterIsHidden;
         a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
+        if(i>=gestureStart&&discrete(i)){
+            constexpr const char* toggles[]={"Off","On"};
+            int field=gestureField(i),count=int(k.high)+1;
+            auto labels=field==gestureMode?gestureNames:field==openingCurve?curveNames:field==stickZone?zoneNames:toggles;
+            a.enumValues.count=count;a.enumValues.restrictedMode=true;
+            auto* items=new ParameterEnumerationValue[count];a.enumValues.values=items;
+            for(int j=0;j<count;j++){items[j].value=j;items[j].label=labels[j];}
+        }
         if(slotOf(i)>=0&&fieldOf(i)==6){
             a.enumValues.count=bellCount;a.enumValues.restrictedMode=true;
             auto* items=new ParameterEnumerationValue[bellCount];
@@ -61,6 +73,10 @@ public:
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,events,count,getSampleRate(),valid?b.beatsPerMinute:0,
             valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==28);
+        for(int b=0;b<maxSlots;b++)for(unsigned mask=engine.gestureChanges[b];mask;mask&=mask-1){
+            int id=gestureId(b,std::countr_zero(mask));
+            requestParameterValueChange(id,engine.a[id]);
+        }
         for(uint64_t mask=engine.changedCCs;mask;mask&=mask-1){
             int bit=std::countr_zero(mask);
             int id=baseFor(bit/3)+performanceCCs[bit%3].field;

@@ -28,6 +28,8 @@ constexpr int sizes[]={12,13,13,16,12};
 
 constexpr Rect profile{115,12,204,33},profileName= {140,12,154,33};
 constexpr Rect minusBell{323,13,31,31},plusBell{358,13,31,31};
+constexpr Rect gestureTab(int i){return i==0?Rect{401,13,96,31}:Rect{503+70*(i-1),13,65,31};}
+constexpr Rect gestureSelect{902,73,202,27};
 constexpr Rect slot(int i){return {653+35*i,13,31,31};}
 constexpr Rect viewport{16,73,628,486},stage{28,135,foundry::W,foundry::H};
 constexpr Rect model{32,90,35,31},vibration{71,90,35,31},mode{110,90,35,31};

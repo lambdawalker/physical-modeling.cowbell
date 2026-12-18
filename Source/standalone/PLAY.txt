@@ -1,4 +1,4 @@
-Foundry 3.3.0   /   Campana
+Foundry 3.4.0   /   Campana
 
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
@@ -60,7 +60,7 @@ begins on the three side. The two sides swap order between versions.
     Mambo bell      V  MIDI 56       B  MIDI 57
     Both together   N  MIDI 58       M  MIDI 59
 
-C plays the campana part on Bell 1. M plays the mambo part on Bell 4 or the last available bell. D combines them. On a single bell the duo uses the campana line. Try X, then N.
+X/C play the campana part on Bell 1. V/B play the mambo part on Bell 4 or the last available bell. N/M combine them. On a single bell the duo uses the campana line. Try X, then N.
 The 3-2 mambo bell starts with an eighth rest. Velocity sets the intensity.
 The phrase finishes after note-off. A new phrase replaces the current one.
 Single strokes still work while a phrase plays. A running Groove pattern
@@ -86,6 +86,51 @@ sequencer input when available. Audio uses the system default output.
 The app uses the same synthesis and mesh as the plug-in with a
 software depth buffer for the standalone viewport.
 Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
+## Hand Bloom and edge strikes
+
+Select Bell 1. Click Hand Bloom in the header. Use the selector at the top right
+to change Original to Hand Bloom. Set Grip to 90%, Opening duration to 100 ms,
+Release delay to 0 and Final grip to 5%. Play R for a muted mouth hit. Compare
+with Original, then repeat with a shorter opening on a fast-decaying bell.
+The new gestures use the existing five notes for each slot. T always chokes.
+The three header buttons open settings. The selector arms a gesture for the
+next strike. Click the left arrow or right-click to step backwards.
+An amber line under a header button shows which part of the gesture is armed.
+
+Hand Bloom relaxes grip and the contact mute while the existing shell rings.
+It cannot restore lost energy. Grip (CC1) is the initial pressure. Moving it
+during a release takes over smoothly. Set the opening time, delay, remaining
+pressure and curve on Hand Bloom. Finger contact area adjusts absorption.
+Release variation changes duration independently on each strike, by up to
+half of the set value. Finger release on Mount still describes the support.
+
+On Edge, adjust proximity from the normal stroke to the lip. Compare Q with
+Direct edge and Glancing edge. Use speed, angle, radius, wear, local stiffness
+and tip, shoulder or shaft contact to change the attack. Double contact adds
+a closely spaced impulse on the neighboring surface within a single hit.
+On Contact, adjust hand position, stick flex, rebound, friction, double
+sensitivity and glancing contact. Rebound is a separate later strike.
+Automatic uses strike position, angle, speed, flex and contact geometry to
+blend the two regions and decide whether the stick makes a second contact.
+These are experimental models. The gesture coefficients are estimates.
+
+Default MIDI controls use channel 1 for Bell 1 through channel 13 for Bell 13.
+CC22 sets opening duration (1–1000 ms), CC23 delay (0–500 ms), CC24 final grip
+(0–100%). CC25 selects linear (0–42), exponential (43–85) or S-curve (86–127).
+CC26 selects a gesture. Send it and the grip before the note.
+
+      0–19   Original                 20–39    Direct edge
+     40–59   Glancing edge            60–79    Double contact
+     80–99   Hand Bloom              100–119   Edge + Bloom
+    120–127  Automatic
+
+Use Edge + Bloom to automate proximity and hand opening together.
+Select Original or send CC26 zero to return to normal playing.
+Assignments in More > System > MIDI learn override factory controls.
+To reserve CC22–26 for another purpose, switch Gesture CCs off on Contact.
+New kits save the gesture controls per bell. Older kits load with Original.
+The example MIDI file uses the default controls and note layout on Bell 1.
+
 ## Workshop
 
 Open Library, select Factory salsa kit, then go to Groove and click Clock once for Internal playback. Set it to Stopped to finish. In the VST3, Host follows the DAW transport and tempo when beat information is available. Internal uses the tempo slider even when the DAW is stopped. The standalone uses its internal clock.

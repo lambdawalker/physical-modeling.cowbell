@@ -8,8 +8,9 @@ enum StudioId {
     chainStart,gridStart=chainStart+8,mapStart=gridStart+64,
     cpuMeter=mapStart+16,peakMeter,modeMeter,stepMeter,ccMeter,bandsStart,slotsId=bandsStart+16,
     maxSlots=13,phraseBase=65,extra=slotsId+1,extraParts=extra+9*40,
-    extraGrid=extraParts+9*14,extraBands=extraGrid+9*16,total=extraBands+36
+    extraGrid=extraParts+9*14,extraBands=extraGrid+9*16,gestureStart=extraBands+36
 };
+#include "GestureControls.hpp"
 enum PartId { mountId,tensionId,padId,releaseId,frictionId,flexId,doubleId,
               dentId,asymId,micId,bleedId,invertId,delayId,glanceId };
 constexpr int part(int b,int field=0){return (b<4?extension+b*perBell:extraParts+(b-4)*perBell)+field;}

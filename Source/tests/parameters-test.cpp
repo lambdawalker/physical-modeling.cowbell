@@ -16,6 +16,16 @@ static Audio render(int id,float value){
     auto hit=[&](unsigned t,int note=60,int velocity=112){
         notes.push_back({t,3,{144,(unsigned char)note,(unsigned char)velocity}});
     };
+    if(id>=gestureStart){
+        int field=gestureField(id);
+        if(field==gestureCCs)notes.push_back({0,3,{176,26,50}});
+        else if(field>=openingMs&&field<=openingVar){
+            set(gestureId(0),HandBloom);set(8,90);
+            if(field==openingVar)set(gestureId(0,openingMs),55);
+        }else{
+            set(gestureId(0),field==pairSensitivity?DoubleEdge:DirectEdge);
+        }
+    }
     if(id==36){
         FILE* f=fopen("fit1.txt","r");assert(f);
         int version;assert(fscanf(f,"%d",&version)==1&&version==221);
@@ -38,7 +48,7 @@ static Audio render(int id,float value){
     }else if(id==legacyMap)hit(0,65);
     else if(id==slotsId)hit(0,120);
     else if(id==part(0,bleedId))hit(0,65);
-    else if((id>=164&&id<=169)||id==part(0,doubleId)||std::find(std::begin(variations),std::end(variations),id)!=std::end(variations)){
+    else if(id==gestureId(0,openingVar)||(id>=164&&id<=169)||id==part(0,doubleId)||std::find(std::begin(variations),std::end(variations),id)!=std::end(variations)){
         frames=16*7200;
         for(int i=0;i<16;i++)hit(i*7200);
     }else hit(0);
@@ -69,8 +79,9 @@ int main(){
         assert(score(kit->a,n,b,4).pack()==score(kit->a,n%16,b,4,false).pack());
     int checks=0,failed=0;
     for(int i=0;i<total;i++){
-        if(meter(i)||slotOf(i)>0||(i>=cal&&i<legacyMap)||
-           (i>=part(1)&&i<standId)||(i>=chainStart&&i!=slotsId))continue;
+        if(i>=gestureId(1))continue;
+        if(i<gestureStart&&(meter(i)||slotOf(i)>0||(i>=cal&&i<legacyMap)||
+           (i>=part(1)&&i<standId)||(i>=chainStart&&i!=slotsId)))continue;
         auto k=spec(i);
         auto a=render(i,k.low),b=render(i,k.high);
         if(i==35)assert(std::all_of(b.begin(),b.end(),[](float x){return x==0;}));

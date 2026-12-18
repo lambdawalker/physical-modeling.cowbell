@@ -12,16 +12,18 @@ template<class Write>void receive(int packed,Write write){
     if(learn>=0){
         int slot=-1;
         for(int i=mapStart;i<cpuMeter;i++){
-            if(int(a[i])/128==learn+1){slot=i;break;}
+            if(learnTarget(int(a[i]))==learn){slot=i;break;}
             if(!a[i]&&slot<0)slot=i;
         }
         if(slot<0)slot=mapStart+(nextMap++%16);
-        write(slot,(learn+1)*128+cc);learn=-1;message="Controller assigned";
+        write(slot,(learnKey(learn)+1)*128+cc);learn=-1;message="Controller assigned";
     }
     for(int i=mapStart;i<cpuMeter;i++){
-        int j=int(a[i])/128-1;
-        if(j>=0&&(j<chainStart||(j>=extra&&j<extraGrid))&&int(a[i])%128==cc){
-            auto c=spec(j);write(j,clean(j,c.low+(c.high-c.low)*(packed%128)/127.f));
+        int j=learnTarget(int(a[i]));
+        if(j>=0&&int(a[i])%128==cc){
+            auto c=spec(j);
+            float value=j>=gestureStart?gestureCCValue(gestureField(j),packed%128):c.low+(c.high-c.low)*(packed%128)/127.f;
+            write(j,clean(j,value));
         }
     }
 }

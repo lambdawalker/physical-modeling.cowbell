@@ -21,7 +21,7 @@
 </section>
 <section class="listen" aria-label="Audio demonstrations">
 <div><strong>LISTEN</strong><h2 id="track">Salsa ensemble</h2></div>
-<div class="tracks"><button data-src="Ensemble.wav" aria-pressed="true">Salsa ensemble</button><button data-src="LP-ES-15-groove.wav" aria-pressed="false">Barrio groove</button><button data-src="Materials.wav" aria-pressed="false">Eight materials</button><button data-src="Reference-bells.wav" aria-pressed="false">20 new bells</button><button data-src="Classic-before-after.wav" aria-pressed="false">Before and after</button></div>
+<div class="tracks"><button data-src="Ensemble.wav" aria-pressed="true">Salsa ensemble</button><button data-src="LP-ES-15-groove.wav" aria-pressed="false">Barrio groove</button><button data-src="Hand-Bloom.wav" aria-pressed="false">Hand Bloom &amp; edge</button><button data-src="Materials.wav" aria-pressed="false">Eight materials</button><button data-src="Reference-bells.wav" aria-pressed="false">20 new bells</button><button data-src="Classic-before-after.wav" aria-pressed="false">Before and after</button></div>
 <audio id="player" aria-label="Foundry demo" controls preload="none" src="Ensemble.wav"></audio>
 </section>
 <section id="install" class="guide">
@@ -44,6 +44,16 @@
 <tr><td>3</td><td>A S D F G</td><td>70–74</td></tr>
 <tr><td>4</td><td>H J K L Z</td><td>75–79</td></tr></tbody></table></div>
 <p>Each row plays open mouth, muted body, open body, muted mouth and choke, in order. Click a dim number or a piano key marked + to extend the rack. Selecting Bell 5, 9 or 13 moves the letter shortcuts to the next group. Click the profile name to choose from 35 shells. The list and arrows follow alphabetical order, with ES-8 before ES-10.</p>
+<h3>Let a muted strike ring</h3>
+<p>With Bell 1 selected, open <strong>Hand Bloom</strong> and change the top-right Gesture selector from Original to Hand Bloom. Set Grip to 90% and press <kbd>R</kbd>. The fingers release over 100 ms. Try a shorter opening if the note dies before you hear the tail. Moving CC1 during the note takes over the grip smoothly.</p>
+<p>Open <strong>Edge</strong> and play <kbd>Q</kbd> with Direct edge, Glancing edge and Double contact. Listen for a sharp accent, a scrape and two closely spaced impacts. Choose Edge + Bloom to vary proximity and release independently. Select Original to return to the familiar strokes. <kbd>T</kbd> still chokes Bell 1.</p>
+<p><a href="Hand-Bloom.wav">Listen to the example</a> or <a href="Hand-Bloom.mid" download>download the one-bar MIDI file</a>. The audio plays a stroke each second, then the whole bar at 0:08. Listen for the glancing stroke at 0:02, direct edge at 0:04, double contact at 0:06 and Hand Bloom at 0:07. These gestures use estimated contact and damping values.</p>
+<details><summary>Which controllers shape the strike?</summary>
+<p>Use the bell number as the MIDI channel. Send CC1 for grip, CC22 for opening duration, CC23 for delay, CC24 for final grip and CC25 for curve. Send CC26 before the note to choose a gesture.</p>
+<div class="table"><table><thead><tr><th>CC26</th><th>Gesture</th></tr></thead><tbody>
+<tr><td>0–19</td><td>Original</td></tr><tr><td>20–39</td><td>Direct edge</td></tr><tr><td>40–59</td><td>Glancing edge</td></tr><tr><td>60–79</td><td>Double contact</td></tr><tr><td>80–99</td><td>Hand Bloom</td></tr><tr><td>100–119</td><td>Edge + Bloom</td></tr><tr><td>120–127</td><td>Automatic</td></tr>
+</tbody></table></div>
+<p>Learned assignments take priority. You can turn off CC22–26 for each bell on the Contact page. See the <a href="PLAY.txt">control reference</a> for ranges.</p></details>
 <h3>Hear the difference between mouth and body</h3>
 <p>Select Bell 1 and choose <strong>LP ES-13 Claro</strong>. Alternate <kbd>Q</kbd> and <kbd>E</kbd>. Listen for the higher, shorter body tap. Switch to <strong>Herch 9″</strong> and try the same two notes.</p>
 <p>The <a href="Reference-bells.wav">40-second demo</a> plays that pair on each new bell. Hear Pearl at 0:02, CMS at 0:08, Herch at 0:14, La Rosa at 0:20 and the LP Salsa series at 0:26. See <a href="https://github.com/lambdawalker/physical-modeling.cowbell/blob/main/docs/reference-bells.md">all timings and model notes</a>.</p>

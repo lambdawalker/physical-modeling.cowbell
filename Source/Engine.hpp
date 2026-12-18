@@ -43,7 +43,15 @@ struct ContactBand {
         return level*mode.step(double(seed)/2147483648.-1.,1.);
     }
 };
+#include "Gestures.hpp"
 struct Voice {
+    Opening opening;
+    LipContact edge;
+    float* gesture=nullptr;
+    double sensitivity[16]{},muteLoss[16]{};
+    void moveGrip(double value){
+        opening.takeover(std::clamp(.01*value+gripOffset,0.,1.));
+    }
     ContactBand contactBand;
     float *p,*g,*measurement;
     int rise=0,riseLength=0;
@@ -54,7 +62,7 @@ struct Voice {
     uint64_t age=0;
     float *ext=nullptr,*all=nullptr;double rebound=0;
     void reset(float* values,int slot){
-        all=values;ext=values+part(slot);p=values+baseFor(slot);g=values+global;measurement=values+cal;
+        gesture=values+gestureId(slot);all=values;ext=values+part(slot);p=values+baseFor(slot);g=values+global;measurement=values+cal;
     }
     double tuneScale=1,timeScale=1,gripOffset=0;
     unsigned response=0,ring=0;
@@ -97,6 +105,13 @@ struct Voice {
             // A wrapping hand absorbs more of the broad-face vibration.
             const double loss=(fit?38.:nativeBarrio()&&i<5?54.:i==0?46.:i<3?29.:15.)*grip*grip*(1+.85*std::sin((p[30]-50)*.03*modeOrder[i]));
             const double touch=held ? 6.907755/(bells[profile].mute*(i==0?.058:.14)) : 0.;
+            if(opening.active){
+                const double area=gesture[handArea]*.01;
+                sensitivity[i]=(24.+28.*area)*(1.+.75*std::sin((p[30]-50)*.03*modeOrder[i]+.2*i));
+                muteLoss[i]=(.22+.24*area)*6.907755/(bells[profile].mute*(i==0?.058:.14));
+                damping[i]=std::exp(-std::max(0.,mountLoss+(fit?fast*fit->modes[i].early:0.))/rate);
+                continue;
+            }
             damping[i]=note==60?choke:std::exp(-std::max(0.,loss+touch+mountLoss+(fit?fast*fit->modes[i].early:0.))/rate);
         }
     }
@@ -232,6 +247,17 @@ struct Voice {
                 configure(rate);
             }
         }
+        if(!secondary){
+            opening.active=false;
+            edge={};
+            if(note!=60){
+                if(hasBloom(int(gesture[gestureMode]))){
+                    double draw=gesture[openingVar]?noise():0.;
+                    opening.start(gesture,std::clamp(.01*p[8]+gripOffset,0.,1.),draw,note==57||note==59);
+                }
+                edge.prepare(gesture,ext,position,angle,velocity);
+            }
+        }
         double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
         response=unsigned(hardness*255+.5)|(unsigned(grip*255+.5)<<8)|
             (unsigned((hitDb+6)*20+.5)<<16);
@@ -272,7 +298,21 @@ struct Voice {
         double duration=measured?.00005+.00075*soft*soft:tip*(.00007+.0011*soft*soft)*(1.2-.3*velocity);
         double samples=std::clamp(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*duration*contact,2.,511.);
         const double scale=std::sqrt(p[19]/60.)*forceGain*velocity*std::pow(10.,hitDb/20.);
-        if(!measured){
+        if(edge.depth>0){
+            // The very short high band is the residual of unresolved lip
+            // resonances and a longer friction sound on a sliding contact.
+            double friction=ext[frictionId]*.01;
+            double level=.14+.20*edge.sharp+.15*edge.wear+edge.slide*(.22+.52*friction);
+            double core=0;
+            if(auto fit=reference())core=body?fit->bodyNoise:fit->mouthNoise;
+            else if(nativeBarrio())core=body?.245:.22;
+            contactBand.start(rate,scale*pickup(12)*materials[materialOf(p)].brightness*
+                (core+(level-core)*edge.depth),hardness,position);
+            contactBand.decay=std::exp(-1/(rate*(.007+.007*edge.depth*edge.slide)));
+            double gain=1.-edge.depth*edge.slide*.22;
+            edge.add(impacts,cursor,coupling,samples,rate,scale*gain*edge.depth,position,friction);
+            if(edge.depth>=1.)return;
+        }else if(!measured){
             auto fit=reference();
             const double strength=fit?(body?fit->bodyNoise:fit->mouthNoise):(body?.245:.22);
             contactBand.start(rate,scale*strength*pickup(12)*materials[materialOf(p)].brightness,hardness,position);
@@ -285,7 +325,7 @@ struct Voice {
         double start=1.;
         for(int i=0;i<samples;i++){
             double end=i+1>=samples?-1.:std::cos(pi*(i+1)/samples);
-            double force=scale*.5*(start-end);
+            double force=(1-edge.depth)*scale*.5*(start-end);
             auto& frame=impacts[(cursor+i)&511];
             double slide=shear*.5*(start+end);
             start=end;
@@ -311,11 +351,24 @@ struct Voice {
         if(age%128==0&&age<rate*3&&(mountFor(profile,ext)==1||
            (reference()&&age<rate*.024*8*timeScale*p[1]/.65)))damp(lastNote,rate);
         double sum=contactBand.tick();
+        double handWeight=0,closedWeight=0;
+        if(opening.active){
+            opening.advance(1./rate);
+            double grip=std::clamp(opening.grip+hand,0.,1.);
+            handWeight=grip*std::sqrt(grip)/rate;
+            closedWeight=opening.closed*opening.closed/rate;
+        }
         energy*=1-90/rate;
         for(int i=0;i<16;i++){
             auto& r=bank[i];
             if(i<3)r.v-=energy*.012*r.s*r.x*r.x*r.x/(1+r.x*r.x);
-            sum+=r.step(impacts[cursor][i],damping[i]);
+            double decay=damping[i];
+            if(opening.active){
+                // exp(-x) to third order for small per-sample losses.
+                double x=handWeight*sensitivity[i]+closedWeight*muteLoss[i];
+                decay*=x<.02?1-x*(1-x*(.5-x/6)):std::exp(-x);
+            }
+            sum+=r.step(impacts[cursor][i],decay);
             impacts[cursor][i]=0;
         }
         cursor=(cursor+1)&511;
@@ -334,22 +387,31 @@ struct Engine {
     float a[total]{};
     Voice voices[maxSlots];
     // Coalesce UI notifications only. Apply every event at its sample offset.
+    unsigned gestureChanges[maxSlots]{};
     uint64_t changedCCs=0;
     void performanceCC(int channel,int cc,int value,double rate){
         if(channel>=slots(a))return;
+        if(cc>=22&&cc<=26&&a[gestureId(channel,gestureCCs)]){
+            int field=gestureCCFields[cc-22],id=gestureId(channel,field);
+            for(int i=mapStart;i<cpuMeter;i++)if(learnTarget(int(a[i]))==id)return;
+            a[id]=gestureCCValue(field,value);
+            gestureChanges[channel]|=1u<<field;
+            return;
+        }
         for(int j=0;j<3;j++){
             auto mapping=performanceCCs[j];
             if(mapping.number!=cc)continue;
             int id=baseFor(channel)+mapping.field;
             auto c=controls[mapping.field];
             float next=c.low+(c.high-c.low)*value/127.f;
+            if(mapping.field==8)voices[channel].moveGrip(next);
             if(next==a[id])return;
             a[id]=next;
             changedCCs|=uint64_t(1)<<(3*channel+j);
             // Position and angle are sampled at impact. Grip changes loss
             // immediately without resetting the ringing shell's state.
             auto& v=voices[channel];
-            if(mapping.field==8)v.damp(v.lastNote,rate);
+            if(mapping.field==8){v.prevGrip=next;v.damp(v.lastNote,rate);}
             return;
         }
     }
@@ -396,6 +458,8 @@ struct Engine {
     float getParameterValue(int i)const{
         if(slotOf(i)<0||!meter(i))return a[i];
         auto& v=voices[slotOf(i)];
+        if(fieldOf(i)==16&&v.opening.active)
+            return (v.response&~0xff00u)|(unsigned(255*std::clamp(v.opening.grip+v.hand,0.,1.)+.5)<<8);
         return fieldOf(i)==5?v.hitCode:fieldOf(i)==16?v.response:fieldOf(i)==17?v.ring:v.heat();
     }
     void setParameterValue(int i,float x){
@@ -403,12 +467,18 @@ struct Engine {
         if(i==slotsId&&clean(i,x)!=a[i]){
             for(int b=int(clean(i,x));b<slots(a);b++){
                 auto& v=voices[b];v.wait=v.after=v.bounce=v.awake=0;v.contactBand.remaining=0;
+                v.opening={};v.edge={};
                 for(auto& m:v.bank)m.x=m.v=0;
                 for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
                 std::fill_n(delays[b],2048,0.f);low[b]=v.previousSample=0;
             }
         }
+        if(slotOf(i)>=0&&fieldOf(i)==8&&a[i]!=clean(i,x))voices[slotOf(i)].moveGrip(clean(i,x));
         a[i]=clean(i,x);
+        if(i>=gestureStart){
+            if(gestureField(i)==handArea)voices[(i-gestureStart)/gestureFields].prevRate=0;
+            return;
+        }
         if(slotOf(i)>=0){
             auto& v=voices[slotOf(i)];
             v.profile=int(v.p[6]);v.prevRate=0;
@@ -448,7 +518,7 @@ struct Engine {
     template<class Event>
     void run(const float**,float** out,unsigned frames,const Event* events,unsigned count,
              double rate=48000,double bpm=0,double beat=0,bool playing=true,bool multi=false){
-        changedCCs=0;
+        changedCCs=0;std::fill_n(gestureChanges,maxSlots,0u);
         auto begin=std::chrono::steady_clock::now();
         double peak=0;
         constexpr double times[]={0,.017,.031,.063,.081},feedback[]={0,.38,.56,.72,.08};
@@ -504,9 +574,15 @@ struct Engine {
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
                     bool mapped=false;
                     for(int j=mapStart;j<cpuMeter;j++){
-                        int code=int(a[j]),target=code/128-1;
-                        if(target>=0&&(target<chainStart||(target>=extra&&target<extraGrid))&&code%128==k){
-                            auto c=spec(target);setParameterValue(target,c.low+(c.high-c.low)*d[2]/127.f);mapped=true;
+                        int code=int(a[j]),target=learnTarget(code);
+                        if(target>=0&&code%128==k){
+                            auto c=spec(target);
+                            if(target>=gestureStart){
+                                int field=gestureField(target);
+                                setParameterValue(target,gestureCCValue(field,d[2]&127));
+                                gestureChanges[(target-gestureStart)/gestureFields]|=1u<<field;
+                            }else setParameterValue(target,c.low+(c.high-c.low)*d[2]/127.f);
+                            mapped=true;
                         }
                     }
                     if(mapped){refresh(t);continue;}
