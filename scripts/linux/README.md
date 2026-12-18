@@ -16,4 +16,4 @@ The standalone uses a C++20 compiler, Git, pkg-config, SDL2, ALSA, X11, Python 3
 
 If Python cannot import PIL or fontTools after using apt, try `PYTHON=/usr/bin/python3 ./scripts/linux/run.sh`. Rebuild explicitly after changing compilers or dependency revisions.
 
-For a quick comparison, open **Front**, set **VEL** once, then strike near the lip and near the crown. Choose **Side** and repeat. For MIDI input connect the device before launch or route notes to the Foundry ALSA sequencer port. See the [coordinate map](../../README.md#playing-by-position).
+For a quick comparison, choose **Front**, set **X** to 64 and **Velocity** to 105. Click **Strike** at **Y** 5 and again at **Y** 95. Choose **Side** and repeat. For MIDI input connect the device before launch or route notes to the Foundry ALSA sequencer port. See the [coordinate map](../../README.md#playing-by-position).

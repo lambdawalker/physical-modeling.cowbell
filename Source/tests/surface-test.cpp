@@ -193,6 +193,9 @@ static void geometry(){
     assert(mesh.pick(-999,999).item==-1);
     mesh.build(kit);
     assert(mesh.triangles.size()*sizeof(Vertex)<=4096*1024);
+    group[kit.selected].preview=side;
+    mesh.build(kit);
+    assert(mesh.marks==maxSlots+1&&mesh.triangles.size()*sizeof(Vertex)<=4096*1024);
 }
 int main(){
     sound();automaticContact();routing();geometry();

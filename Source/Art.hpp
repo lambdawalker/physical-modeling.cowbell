@@ -15,7 +15,7 @@ using ShellMesh=pulso::art::cowbells::Mesh;
 struct Pose : ShellPose {
     // A rack holds extended poses. Pass a contiguous array of base poses to Art.
     const Pose* group=nullptr;
-    Contact target;
+    Contact target,preview;
 };
 
 struct Pick {
@@ -100,8 +100,8 @@ struct Wall {
 struct Mesh : ShellMesh {
     ShellPose shells[13];
     std::size_t overlay=0;
-    int overlayBell[13]{};
-    std::size_t ends[13]{};
+    int overlayBell[14]{};
+    std::size_t ends[14]{};
     int marks=0;
     int articulation(std::size_t i) const {
         if(i<overlay)return ShellMesh::articulation(i);
@@ -191,14 +191,14 @@ struct Mesh : ShellMesh {
             v.z=.5f-depthScale*a.z;
         }
     }
-    void mark(const Pose& p,int b){
-        auto start=rack?ranges[b].start:0;
-        Wall wall(start,p,p.target.face);
-        float x=p.target.x/127.f,y=p.target.y/127.f;
-        aimStick(p,rack?ranges[b].stop:markerEnd,rack?ranges[b].mic:micBegin,wall.at(triangles,x,y));
-        // A small amber ring stays on the last contact. The expanding wave
-        // follows the struck sheet and clips at its folds and the open rim.
-        float width=p.target.face==Contact::side?.68f-.43f*y:1.31f-.86f*y;
+    // Project the editor's teal aim and the sounding amber hit independently.
+    // Moving a knob must not move the stick or an already expanding wave.
+    void mark(const Pose& p,int b,Contact point,bool preview){
+        Wall wall(rack?ranges[b].start:0,p,point.face);
+        float x=point.x/127.f,y=point.y/127.f;
+        if(!preview)
+            aimStick(p,rack?ranges[b].stop:markerEnd,rack?ranges[b].mic:micBegin,wall.at(triangles,x,y));
+        float width=point.face==Contact::side?.68f-.43f*y:1.31f-.86f*y;
         auto ring=[&](float radius,float thickness,unsigned color){
             auto sample=[&](int i,float r){
                 float t=i*6.2831853f/32;
@@ -209,15 +209,16 @@ struct Mesh : ShellMesh {
             for(int i=0;i<32;i++)quad(sample(i,radius),sample(i+1,radius),
                                       sample(i+1,radius+thickness),sample(i,radius+thickness));
         };
-        ring(.037f+.054f*p.flash,.020f+.014f*p.flash,0xff6cbfff);
-        if(p.vibrate&&(p.mode==1||p.mode==3)&&p.wavePower>.004f){
+        if(preview)ring(.047f,.022f,0xffc4df56);
+        else ring(.037f+.054f*p.flash,.020f+.014f*p.flash,0xff6cbfff);
+        if(!preview&&p.vibrate&&(p.mode==1||p.mode==3)&&p.wavePower>.004f){
             float travel=p.waveAge*std::clamp(2.7f+.0011f*p.hz*p.pitchRatio,2.9f,4.1f);
             for(int i=0;i<3;i++){
                 float r=travel-i*(.31f-.08f*p.hardness);
                 if(r>.06f)ring(r,.025f*p.wavePower,0xff459bec);
             }
         }
-        overlayBell[marks]=(rack?5*b:0)+(p.target.y<=6?0:2);
+        overlayBell[marks]=(rack?5*b:0)+(point.y<=6?0:2);
         ends[marks++]=triangles.size();
     }
     void build(const Pose& camera){
@@ -225,8 +226,16 @@ struct Mesh : ShellMesh {
         if(rack&&(camera.count<1||camera.count>13))return;
         for(int b=0;b<(rack?camera.count:1);b++){
             const auto& p=rack?camera.group[b]:camera;
-            if(p.target.face)mark(p,b);
+            if(p.target.face)mark(p,b,p.target,false);
+            if((!rack||b==camera.selected)&&p.preview.face&&p.preview!=p.target)
+                mark(p,b,p.preview,true);
         }
     }
 };
+
+// The output meter encodes a signed delta spanning the full 54 dB range.
+inline void applyResponse(Pose& pose,unsigned code){
+    pose.response(code);
+    pose.level=(int(code>>16)-128)*(54.f/127);
+}
 } // namespace foundry

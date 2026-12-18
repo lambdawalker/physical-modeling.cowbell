@@ -34,10 +34,12 @@ int main(){
             assert(w.pianoAt(x,y)==piano.action(j));
         }
         for(int j=0;j<7;j++){
-            auto field=controls[rows[j]];
-            int x=ui::valueTrack.pixel((field.start-field.low)/(field.high-field.low));
-            int y=ui::playY[j];
-            assert(color(x,y)==ui::amber);
+            auto knob=ui::playDial(j).knob;
+            int x=knob.cx(),y=knob.cy();
+            bool amber=false;
+            for(int u=knob.x;u<knob.x+knob.w;++u)
+                for(int v=knob.y;v<knob.y+knob.h;++v)amber|=color(u,v)==ui::amber;
+            assert(amber);
             int px=size.x()+display.pixel(x),py=size.y()+display.pixel(y);
             assert(w.at(size.localX(px),size.localY(py))==rows[j]);
         }
@@ -53,8 +55,10 @@ int main(){
     for(auto button:{ui::frontView,ui::sideView}){
         auto f=button.x==ui::frontView.x?Contact::front:Contact::side;
         assert(w.stageControl(p,button.cx(),button.cy())&&!w.rack);
-        assert(w.stageControl(p,ui::velocityTrack.left,105)&&w.tapVelocity==1);
-        w.setVelocity(ui::velocityTrack.right);w.velocityDrag=false;
+        auto knob=ui::strikeDial(2).knob;
+        assert(w.stageControl(p,knob.cx(),knob.cy()));
+        assert(w.strikes.move(knob.cy()-160)&&w.strikes.targets[0].velocity==127);
+        w.strikes.drag=-1;
         for(Canvas size:{Canvas{840,600},Canvas{1491,923}}){
             display.paint(size,w,p,-1,true);
             Mesh mesh;mesh.prepare(p,true);
@@ -68,6 +72,14 @@ int main(){
             display.paint(size,w,p,1,true);
             assert(display.mesh.marks==1&&p.target==hit.point);
             assert(!w.pick(p,5,5).point.face);
+            auto& target=w.strikes.targets[0];
+            target.set(0,8);
+            display.paint(size,w,p,1,true);
+            assert(display.mesh.marks==2&&p.target==hit.point&&p.preview.x==8);
+            auto repeat=w.strikes.hit(0,true);
+            assert(repeat.point==p.preview&&repeat.velocity==127);
+            display.paint(size,w,p,1,true);
+            assert(display.mesh.marks==1&&!p.preview.face);
         }
     }
     w.rack=true;w.pointer={};p.resetView();

@@ -4,7 +4,15 @@ A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, p
 
 [Player guide](https://lambdawalker.github.io/physical-modeling.cowbell/) · [Releases](https://github.com/lambdawalker/physical-modeling.cowbell/releases) · [Builds](https://github.com/lambdawalker/physical-modeling.cowbell/actions/workflows/release.yml)
 
-![Foundry showing a front strike, four bells and the full-width keyboard](Screenshots/Viewport.png)
+![Foundry showing four bells, the XY knobs and the shared Pulso keyboard](Screenshots/Viewport.png)
+
+## Editing controls
+
+The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Click **Strike** beside the keyboard to hear the selected bell at the chosen point.
+
+Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
+
+The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
 
 ## Install
 
@@ -32,7 +40,7 @@ To try [XY strikes](#playing-by-position), choose **Front** or **Side** and clic
 
 ### Hand Bloom and edge strikes
 
-The full-width keyboard shows the six phrase keys followed by five keys per bell. Drag the keys or scroll bar to move across a large rack. Selecting a numbered bell brings its keys into view.
+The shared Pulso keyboard shows six phrase keys followed by five keys per bell. Drag the keys or scroll bar to move across a large rack. Selecting a numbered bell brings its keys into view.
 
 For a lip hit, choose **Front** or **Side** and click close to the open end. Move up the wall and listen as the edge sound fades. **Edge** adjusts the stick angle and sliding speed. **Contact** adjusts flex, friction and sensitivity to a second impact.
 
@@ -69,7 +77,7 @@ scripts/build.sh
 packaging/linux-windows.sh
 ```
 
-The build checks controller routing, strikes, kits and slider ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
+The build checks controller routing, strikes, kits and knob ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
 
 ## Native Linux development
 
@@ -86,7 +94,11 @@ See [Linux build options](scripts/linux/README.md) for dependencies, paths and t
 
 ## Playing by position
 
-Choose **Front** or **Side** in the 3D view to face the selected bell. Hover for a crosshair and live coordinates. Set **VEL**, click for an open strike or right-click for a muted one. The amber circle marks the last XY hit. Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. Only the broad front and adjacent left wall accept XY hits. The loop, interior, rear wall and stand stay outside the playing area.
+Choose **Front** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Velocity** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
+
+You can also click the shell directly. The crosshair follows your pointer, the amber ring marks the last XY hit and the knobs remember the point for a repeat. Each bell has its own audition settings for this editor session. These controls leave incoming MIDI, host automation and saved kits alone. **Classic position** and its variation apply to keyboard and classic MIDI strokes.
+
+Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. Only the broad front and adjacent left wall accept XY hits. The loop, interior, rear wall and stand stay outside the playing area.
 
 | Input | Meaning |
 | --- | --- |
