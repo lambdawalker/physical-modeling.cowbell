@@ -8,6 +8,8 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
 #include "vendor/bgfx/3rdparty/stb/stb_truetype.h"
+// Define pm::ui beside the shared controls, before entering the DPF namespace.
+#include "vendor/pulso/common/include/pm/ui/software_surface.inc"
 #else
 #include "Scene.hpp"
 #endif
