@@ -1,4 +1,4 @@
-Foundry 3.2.1   /   Campana
+Foundry 3.3.0   /   Campana
 
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
