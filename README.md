@@ -28,6 +28,8 @@ Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and u
 
 Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The picker and arrows follow alphabetical order, with ES-8 before ES-10. Saved kits keep their original profile numbers. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
 
+To try [XY strikes](#playing-by-position), choose **Front** or **Side** and click the shell. For a local build, see [Linux development](#native-linux-development).
+
 ### Hand Bloom and edge strikes
 
 When the rack extends beyond the piano, drag the keys or the scroll bar horizontally. Selecting a numbered bell brings its keys into view. The six keys before middle C play the salsa phrases.
@@ -51,7 +53,7 @@ git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling
 cd physical-modeling.pulso.cowbell
 ```
 
-For local testing, use the [native Linux scripts](#native-linux-development). For the full release build on Ubuntu 24.04 x86-64, install the packages listed in the pinned [build job](Source/vendor/pulso/common/.github/workflows/build-vst.yml) and put `uv` on PATH.
+For local testing, use the [native Linux scripts](#native-linux-development). For the full release build on Ubuntu 24.04 x86-64, install the packages listed in the pinned [build job](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/03bd7de9ac14ba9231231f92912f09c51ebe1a3c/.github/workflows/build-vst.yml) and put `uv` on PATH.
 
 For all platforms, start with an empty dependency directory. The Linux build uses Zig for the standalone cross-builds and MinGW-w64 for the Windows VST3s.
 
@@ -92,7 +94,16 @@ Choose **Front** or **Side** in the 3D view to face the selected bell. Hover for
 
 Any of the three XY controllers enables positional playing. Missing coordinates start at 64 and the default face is front. The next note on the **same MIDI channel** captures the current point. Each of the 16 channels keeps its own position until you change it or reset it. MIDI Learn takes precedence. Mouse strikes do not change MIDI aim.
 
-For an A/B test, hold note number 60 and velocity 105 constant across separate hits. Send CC102 = 64, CC103 = 8 and CC104 = 0 before the first. Change only CC103 to 95 before the second, then only CC104 to 127 before the third. This compares front near the mouth, front near the crown and side near the crown. Set variation controls to zero for a repeatable comparison.
+[Listen to six strikes](Demos/Surface-XY.wav) or [open the same MIDI sequence](Demos/Surface-XY.mid) in a DAW. The render uses the Original profile at 48 kHz, note 60, velocity 105 and zero variation. It preserves the natural level differences. Start with a fresh instance and keep both MIDI channels and all controllers.
+
+| Start | Wall | X | Y |
+| --- | --- | --- | --- |
+| 0 s | Classic placement | — | — |
+| 1 s | Front, near mouth | 64 | 8 |
+| 2 s | Front, near crown | 64 | 95 |
+| 3 s | Side, near crown | 64 | 95 |
+| 4 s | Side, off center | 16 | 95 |
+| 5 s | Front, off center | 16 | 95 |
 
 XY sets the exact point for each impact, including rebounds. The model blends the profile's mouth and body responses and evaluates signed bending shapes across the selected wall. Each location feeds the same 16 ringing modes. The spatial shapes are an approximation. The existing profile data does not include measured responses at every point. [Playing guide](Source/standalone/PLAY.txt)
 

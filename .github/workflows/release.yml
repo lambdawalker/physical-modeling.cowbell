@@ -54,4 +54,5 @@ jobs:
           SDL_VIDEODRIVER: dummy
         run: |
           ./scripts/linux/setup.sh --install
+          ./scripts/linux/build.sh all
           ./scripts/linux/run.sh --test
