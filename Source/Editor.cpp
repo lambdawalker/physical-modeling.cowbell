@@ -121,7 +121,7 @@ class Editor final : public UI {
     }
     void parameterChanged(uint32_t i,float v) override {
         if(i>=parameterCount){
-            wk.studioPanel.values.set(i-parameterCount,v);
+            wk.studioPanel.values.set(i-parameterCount,v,pm::dsp::studio::microphone);
             dirty=true;repaint();return;
         }
         if(i>=Depths::first){

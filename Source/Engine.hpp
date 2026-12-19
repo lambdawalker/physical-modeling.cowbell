@@ -1,5 +1,6 @@
 #pragma once
 #include "vendor/pulso/common/include/pm/dsp/studio.hpp"
+#include "vendor/pulso/common/include/pm/dsp/radiation.hpp"
 #include <cstdint>
 #include <cmath>
 #include <chrono>
@@ -149,7 +150,9 @@ struct Voice {
             coupling[i]=normal*std::cos(angle)+((reference()||nativeBarrio())?.45*normal:.30)*std::sin(angle)*std::sin(phase);
         }
     }
+    bool spatialMic=false;
     double pickup(int order)const{
+        if(spatialMic)return 1;
         return std::sqrt(45/(15+p[32]))/(1+order*(p[33]*.002+(p[32]-30)*.0002));
     }
     double prevGrip=-1;
@@ -523,7 +526,7 @@ struct Engine {
                 v.opening={};v.edge={};
                 for(auto& m:v.bank)m.x=m.v=0;
                 for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
-                std::fill_n(delays[b],2048,0.f);studio.channels[b]={};v.previousSample=0;
+                std::fill_n(delays[b],2048,0.f);studio.reset(b);v.previousSample=0;
             }
         }
         if(slotOf(i)>=0&&fieldOf(i)==8&&a[i]!=clean(i,x))voices[slotOf(i)].moveGrip(clean(i,x));
@@ -537,12 +540,23 @@ struct Engine {
             v.profile=int(v.p[6]);v.prevRate=0;
         }else if(i>=cal)for(auto& v:voices)v.prevRate=0;
     }
+    void radiation(int i){
+        if(studio.physical(i)){
+            auto& v=voices[i];auto size=shellSize(v.p);
+            double position=((v.hitCode>>11)&127)/127.;
+            auto q=v.point;
+            studio.emit(i,pm::acoustic::bell({(size.width+2*size.wall)/20,size.length/20,
+                (size.depth+2*size.wall)/20},q.face,q.face?q.x/127.:.5,
+                q.face?q.y/127.:((v.lastNote==57||v.lastNote==58)?.40:.03)+.46*position));
+        }
+    }
     void hit(int b,int art,double vel,double rate,foundry::Contact point={},const pm::play::Profile* profile=nullptr){
         if(b>=slots(a))return;
         varyContact(voices[b],a,b,art,point,vel,randomizer[b],[&]{
             voices[b].point=art==4?foundry::Contact{}:point;
             voices[b].strike(56+art,vel,rate);
         },profile);
+        if(art!=4)radiation(b);
         if(art==4||!a[163])return;
         for(int j=0;j<slots(a);j++)if(j!=b){
             auto& v=voices[j];v.awake=int(rate*6);
@@ -578,7 +592,7 @@ struct Engine {
         auto begin=std::chrono::steady_clock::now();
         double peak=0;
         constexpr double times[]={0,.017,.031,.063,.081},feedback[]={0,.38,.56,.72,.08};
-        studio.begin(rate);
+        studio.bpm=bpm>0?bpm:a[161];studio.begin(rate);
         int environment;
         unsigned early,late,wide;
         double roomL,roomR,transfer,master,phraseIncrement,increment;
@@ -606,8 +620,13 @@ struct Engine {
             }
             if(!running){phase=0;step=-1;if(!a[phraseMeter])for(auto& v:voices)v.wait=v.after=0;}
             for(int i=0;i<slots(a);i++){
-                auto& v=voices[i];v.configure(rate);
-                studio.prepare(i,int(v.ext[micId]),v.p[32],v.p[33]);
+                auto& v=voices[i];
+                if(v.spatialMic!=studio.physical(i)){
+                    v.spatialMic=studio.physical(i);v.prevRate=0;
+                }
+                v.configure(rate);
+                studio.prepare(i,int(v.ext[micId]),v.p[32],v.p[33],1,i,331.3+.606*a[tempId]);
+                radiation(i);
                 gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
                 if(!v.awake)v.gain=gain[i];
                 left[i]=std::sqrt(1-v.p[31]*.01);right[i]=std::sqrt(1+v.p[31]*.01);
@@ -682,7 +701,7 @@ struct Engine {
                         auto& v=voices[b];v.hand=(s==208?k:d[2])/127.;v.damp(v.lastNote,rate);
                     }
                 }else if(s==176&&(k==123||k==120)){
-                    if(k==120)studio.wet.clear();
+                    if(k==120){studio.clear();studio.begin(rate);refresh(t);}
                     stopPhrase();for(int b=0;b<slots(a);b++)hit(b,4,0,rate);
                 }
             }
@@ -728,7 +747,7 @@ struct Engine {
                 x=delays[b][(pos-unsigned(rate*m[delayId]*.001))&2047]*(m[invertId]?-1:1);
                 double side=(x-v.previousSample)*width[b];v.previousSample=x;
                 double dl=(x+side)*left[b],dr=(x-side)*right[b];l+=dl;r+=dr;
-                if(multi){int ch=2*(b+(b>=4));out[ch][t]=std::tanh(master*dl);out[ch+1][t]=std::tanh(master*dr);}
+                if(multi){int ch=2*(b+(b>=4));dl*=master;dr*=master;studio.limit(dl,dr,b);out[ch][t]=std::tanh(dl);out[ch+1][t]=std::tanh(dr);}
             }
             auto tap=[&](unsigned d){return room[(pos-d)&262143];};
             double reflection=tap(late),other=tap(late+wide*2);
@@ -742,7 +761,8 @@ struct Engine {
             l=(multi?0:l)+wetL+roomL*(.48*tap(early)+tail[0]);
             r=(multi?0:r)+wetR+roomR*(.48*tap(early+wide)+tail[1]);
             peak=std::max(peak,master*std::max({std::abs(sum),std::abs(l),std::abs(r)}));
-            out[multi?8:0][t]=float(std::tanh(master*l));out[multi?9:1][t]=float(std::tanh(master*r));
+            l*=master;r*=master;studio.limit(l,r);
+            out[multi?8:0][t]=float(std::tanh(l));out[multi?9:1][t]=float(std::tanh(r));
         }
         a[stepMeter]=running?1+int(std::fmod(std::max(0.,phase),26880)):0;
         if(frames){
