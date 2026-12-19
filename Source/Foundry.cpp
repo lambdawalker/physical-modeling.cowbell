@@ -10,14 +10,21 @@ START_NAMESPACE_DISTRHO
 class Foundry final : public Plugin {
     static constexpr unsigned fxCount=pm::dsp::studio::microphone;
     static constexpr unsigned fxStart=parameterCount;
+    static constexpr unsigned modelStart=parameterCount+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots));
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
     // Extra output meters are appended outside the kit/automation layout.
-    Foundry():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
+    Foundry():Plugin(modelStart+pm::model::count,0,1) {
+        engine.studio.options.setup(pm::model::bell,modelStart,DISTRHO_PLUGIN_NUM_OUTPUTS>2);
+    }
+    void initState(uint32_t,State& state) override{
+        state.key="pulsoIR";state.label="Room impulse WAV";state.hints=kStateIsFilenamePath;
+    }
     // DPF's VST3 editor forwards state messages but only persists registered
     // keys. No state slots are registered for these one-shot auditions.
     void setState(const char* key,const char* value) override {
+        if(!std::strcmp(key,"pulsoIR")){engine.studio.measured.load(value,getSampleRate());return;}
         if(std::strcmp(key,"surfaceStrike")!=0)return;
         unsigned word=0;
         const auto end=value+std::strlen(value);
@@ -30,10 +37,10 @@ public:
     const char* getLabel() const override {return "Foundry";}
     const char* getMaker() const override {return "Foundry";}
     const char* getLicense() const override {return "MIT";}
-    uint32_t getVersion() const override {return d_version(3,5,0);}
+    uint32_t getVersion() const override {return d_version(3,6,0);}
 #ifdef FOUNDRY_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
-        const char* names[]={"Bell_1","Bell_2","Bell_3","Bell_4","Room","Bell_5","Bell_6","Bell_7","Bell_8","Bell_9","Bell_10","Bell_11","Bell_12","Bell_13"};
+        const char* names[]={"Bell_1","Bell_2","Bell_3","Bell_4","Room","Bell_5","Bell_6","Bell_7","Bell_8","Bell_9","Bell_10","Bell_11","Bell_12","Bell_13","Mic_B_1","Mic_B_2","Mic_B_3","Mic_B_4","Mic_B_5","Mic_B_6","Mic_B_7","Mic_B_8","Mic_B_9","Mic_B_10","Mic_B_11","Mic_B_12","Mic_B_13"};
         g.name=g.symbol=names[i];
     }
     void initAudioPort(bool,uint32_t i,AudioPort& p) override{
@@ -42,6 +49,10 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
+        if(i>=modelStart){
+            auto& control=a;
+#include "vendor/pulso/common/include/pm/dsp/model_parameter.inc"
+        }
         if(i>=fxStart){
             auto& control=a;
             unsigned field=i-fxStart;
@@ -122,17 +133,22 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
+        if(i>=modelStart)return engine.studio.options.v[i-modelStart];
         if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         return engine.getParameterValue(i);}
     void setParameterValue(uint32_t i,float v) override{
+        if(i>=modelStart){if(i<modelStart+pm::model::fields)engine.studio.options.set(i-modelStart,v);return;}
         if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         engine.setParameterValue(i,v);}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
+        // Preserve the original A/room pair indices. In one-mix mode all
+        // additional buses, including the newly appended B pairs, are silent.
+        for(unsigned ch=2;ch<DISTRHO_PLUGIN_NUM_OUTPUTS;++ch)std::fill_n(out[ch],n,0.f);
         auto& pos=getTimePosition();auto& b=pos.bbt;
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
-            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==28);
+            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,engine.studio.options.grouped());
         for(int b=0;b<maxSlots;b++)for(unsigned mask=engine.gestureChanges[b];mask;mask&=mask-1){
             int id=gestureId(b,std::countr_zero(mask));
             requestParameterValueChange(id,engine.a[id]);

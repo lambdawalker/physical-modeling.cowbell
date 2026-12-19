@@ -120,6 +120,12 @@ class Editor final : public UI {
         if(wk.studioPanel.drag<0)endStudio();
     }
     void parameterChanged(uint32_t i,float v) override {
+        auto& model=wk.studioPanel;
+        if(model.modelChange(i,v)){
+
+            if(i<unsigned(model.options.base+pm::model::fields)||model.open){dirty=true;repaint();}
+            return;
+        }
         if(i>=parameterCount){
             wk.studioPanel.values.set(i-parameterCount,v,pm::dsp::studio::microphone);
             dirty=true;repaint();return;
@@ -246,6 +252,8 @@ class Editor final : public UI {
     int lastCC=0;
     unsigned pending[maxSlots]{};
     void uiIdle() override {
+        if(wk.studioPanel.loadIR){wk.studioPanel.loadIR=false;requestStateFile("pulsoIR");}
+        if(wk.studioPanel.inspecting()){wk.studioPanel.phase+=.13;dirty=true;repaint();}
         for(int b=0;b<maxSlots;b++)if(pending[b]){
             wk.strike(b,pending[b]);pending[b]=0;
         }
@@ -463,6 +471,7 @@ class Editor final : public UI {
 #endif
 public:
     Editor():UI(Canvas::width,Canvas::height){
+        wk.studioPanel.options.multi=DISTRHO_PLUGIN_NUM_OUTPUTS>2;
         static_assert(Canvas::width==DISTRHO_UI_DEFAULT_WIDTH&&Canvas::height==DISTRHO_UI_DEFAULT_HEIGHT);
         setGeometryConstraints(Canvas::width*3/4,Canvas::height*3/4,true,false,false);
         preview();

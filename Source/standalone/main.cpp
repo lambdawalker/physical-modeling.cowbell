@@ -100,6 +100,7 @@ int main(int argc,char** argv){
     if(!window)return 2;
     SDL_SetWindowMinimumSize(window,Canvas::width*3/4,Canvas::height*3/4);
     SDL_AudioSpec format{};format.freq=48000;format.channels=2;format.format=AUDIO_F32SYS;format.samples=256;format.callback=audio;
+    synth.studio.options.setup(pm::model::bell,parameterCount+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots)));
     synth.activate();
     device=SDL_OpenAudioDevice(nullptr,0,&format,nullptr,0);
     if(!device){SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Audio unavailable",SDL_GetError(),window);return 3;}
@@ -135,7 +136,14 @@ int main(int argc,char** argv){
         wk.bell=note/5;wk.clampSelection();active=-1;
         trigger(noteForAction(wk.a,note),wk.strikes.targets[wk.bell].velocity);dirty=true;
     };
+    wk.studioPanel.standalone=true;
     auto write=[&](int i,float v){
+        if(wk.studioPanel.modelChange(i,v)){
+            SDL_LockAudioDevice(device);
+            synth.studio.options.set(i-wk.studioPanel.options.base,v);
+            SDL_UnlockAudioDevice(device);
+            dirty=true;return;
+        }
         if(i>=parameterCount){
             int field=i-parameterCount;
             wk.studioPanel.values.set(field,v,pm::dsp::studio::microphone);
@@ -153,7 +161,18 @@ int main(int argc,char** argv){
             postNote(midiBase(wk.a)+testIndex++,108);next=SDL_GetTicks()+260;
         }
         SDL_Event e;
+        if(wk.studioPanel.inspecting()||(wk.studioPanel.expanded&&wk.studioPanel.open&&wk.studioPanel.sectionIndex==3)){
+            SDL_LockAudioDevice(device);
+            for(int j=pm::model::fields;j<pm::model::count;++j)
+                wk.studioPanel.options.v[j]=synth.studio.options.v[j];
+            SDL_UnlockAudioDevice(device);
+            wk.studioPanel.phase=.005*SDL_GetTicks();dirty=true;
+        }
         if(SDL_WaitEventTimeout(&e,10)){
+            if(e.type==SDL_DROPFILE){
+                synth.studio.measured.load(e.drop.file,48000);
+                SDL_free(e.drop.file);continue;
+            }
             Canvas canvas{};
             SDL_GetWindowSize(window,&canvas.w,&canvas.h);
             if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){

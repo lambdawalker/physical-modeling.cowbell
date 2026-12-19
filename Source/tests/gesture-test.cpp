@@ -13,6 +13,7 @@ static MidiEvent cc(unsigned t,int n,int value,int b=0){
 }
 static auto make(int mode=0){
     auto e=std::make_unique<Engine>();
+    e->setParameterValue(163,0); // Isolate the tested voice unless the test requests coupling.
     for(int id:variations)e->setParameterValue(id,0);
     e->setParameterValue(gestureId(0),mode);
     e->activate();return e;

@@ -18,7 +18,7 @@ Open **Mic + FX** in the upper left of the viewport. The microphone follows the 
 
 Start at the same distance and angle when comparing models. Turn a knob by dragging vertically or click its number, type a value and press Enter. Use **Bypass FX** to compare processing while keeping the mic and the existing room sound.
 
-Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In Multi, listen to the Room output for the returns. The new controls are available for host automation.
+Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In either split mode, listen to the Room output for the returns. The new controls are available for host automation.
 
 In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
 
@@ -79,7 +79,7 @@ Choose the ellipse for a rounded area or the rectangle for independent X and Y m
 
 ## Install
 
-[Download Foundry 3.5.0](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases/tag/v3.5.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+[Download Foundry](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
 
 Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **FoundryMulti.vst3**. Choose the folder your DAW scans, then rescan after installation. The standalone application has a separate location.
 
@@ -92,7 +92,7 @@ Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **Fou
 Get an installer from Releases. For a newer untagged build, sign in to GitHub and download `foundry-packages` or `foundry-macos-installer` from the successful build run. Extract the artifact ZIP before opening the installer.
 
 - **Windows** — Click Browse to choose a writable directory. Silent setup accepts `/S /VST3DIR="D:\Audio\VST3"`. Remove Foundry through Installed apps.
-- **Linux** — Run `sudo apt install ./Foundry-3.5.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
+- **Linux** — Run `sudo apt install ./Foundry-3.6.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
 - **macOS** — Open the disk image and run **Install Foundry**. Click **Choose Folder** to change the destination. The standalone app goes in `~/Applications`. To uninstall, remove Foundry.app and the two Foundry VST3 bundles.
 
 Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. The portable standalone archives need no plug-ins.
@@ -238,3 +238,11 @@ Foundry code uses the [MIT license](LICENSE). Dependencies retain their own lice
 After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.
 
 The [shared engine guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/docs/Engines.md) separates event transport and MIDI recording from strike physics. Foundry maps its own playable surfaces to that code. Other [Pulso instruments](https://github.com/lambdawalker/physical-modeling.pulso) can model different kinds of motion.
+
+## Modeling and capture
+
+Open **Model + I/O** next to **Mic + FX**. Sympathy starts at 16% on a new rack. Set it to zero for complete isolation or switch off Sympathetic to bypass both sympathy and stand transfer. Rack transfer depends on the mount and coupling. Use the damper pad to tame an individual bell.
+
+**Foundry Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
+
+See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).

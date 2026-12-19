@@ -15,6 +15,16 @@ void render(int count,int note=-1){
     }
 }
 int main(){
+    // Listen for the neighbors before isolating channels for the wiring tests.
+    e.studio.options.setup(pm::model::bell,0,true);
+    assert(e.a[163]>0&&e.studio.options.enabled(pm::model::sympathy));
+    e.activate();render(50,60);
+    assert(energy[0]>0&&energy[2]>0&&energy[3]>0);
+    e.studio.options.set(pm::model::sympathy,0);
+    e.activate();render(50,60);
+    assert(energy[0]>0&&energy[2]==0&&energy[3]==0);
+    e.studio.options={};
+    e.setParameterValue(163,0);
     e.setParameterValue(slotsId,13);
     for(int i=0;i<71;i++)assert(midiAction(e.a,noteForAction(e.a,i))==i);
     for(int b=0;b<13;b++){

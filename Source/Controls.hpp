@@ -171,7 +171,7 @@ constexpr int profiles[]={0,2,5,3,6,7,8,9,10,11,12,13,4};
 constexpr Control globals[]={{"Pattern","pattern","",0,13,0},
     {"Tempo","tempo","bpm",45,240,105},
     {"Clock","clock","",0,2,0},
-    {"Sympathy","sympathy","%",0,100,0},
+    {"Sympathy","sympathy","%",0,100,16},
     {"Alternation","alternation","%",0,100,0},
     {"Hand drift","hand_drift","%",0,100,0},
     {"Muscle memory","muscle_memory","%",0,100,0},

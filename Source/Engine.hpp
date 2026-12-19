@@ -259,7 +259,7 @@ struct Voice {
         };
         // Preserve the correlation between adjacent placements.
         if(note!=60) drift=.68*drift+.32*noise();
-        double position=.01*vary(3,7,.62*drift+.38*noise());
+        double position=std::clamp(.01*vary(3,7,.62*drift+.38*noise())+player.dy/127.,0.,1.);
         position+=memory*g[5]*.005+((repeat&1)?-1:1)*g[4]*.0012;
         // Blend each alternating stroke toward its preceding placement error.
         double& bias=remembered[repeat&1];
@@ -271,9 +271,9 @@ struct Voice {
         // not change the sequence of hardness, grip and pitch variations.
         bool spatial=point.face!=foundry::Areas::classic;
         if(spatial)position=point.y/127.;
-        const double angle=vary(9,13,noise())*pi/180.;
+        const double angle=vary(9,13,noise())*pi/180.+player.tilt;
         // Consume independent random draws even when a depth is zero.
-        double hardness=.01*vary(2,12,noise());
+        double hardness=std::clamp(.01*vary(2,12,noise())-responseModel.soft,0.,1.);
         constexpr double hardnessScale[]={1,.49,1.24,.19};
         hardness=std::min(1.,hardness*hardnessScale[int(p[18])]*(1-.004*p[22]));
         double hitDb=vary(4,15,noise())-p[4];
@@ -382,7 +382,11 @@ struct Voice {
         }
         return code;
     }
+    pm::model::Emission radiation;
+    pm::model::Response responseModel;
+    pm::model::Gesture player;
     double tick(double rate,double target){
+        radiation={};
         ++age;
 
         if(bounce&&!--bounce)strike(lastNote,lastVelocity*rebound,rate,true);
@@ -391,6 +395,7 @@ struct Voice {
         if(age%128==0&&age<rate*3&&(mountFor(profile,ext)==1||
            (reference()&&age<rate*.024*8*timeScale*p[1]/.65)))damp(lastNote,rate);
         double sum=contactBand.tick();
+        radiation={sum,0,0,0};
         double handWeight=0,closedWeight=0;
         if(opening.active){
             opening.advance(1./rate);
@@ -408,7 +413,12 @@ struct Voice {
                 double x=handWeight*sensitivity[i]+closedWeight*muteLoss[i];
                 decay*=x<.02?1-x*(1-x*(.5-x/6)):std::exp(-x);
             }
-            sum+=r.step(impacts[cursor][i],decay);
+            responseModel.rotate(r.x,r.v,i,r.s);
+            double part=r.step(impacts[cursor][i],decay);
+            sum+=part;
+            if(i<2)radiation.port+=part;
+            else if(i<8)radiation.body+=part;
+            else radiation.shell+=part;
             impacts[cursor][i]=0;
         }
         cursor=(cursor+1)&511;
@@ -419,7 +429,9 @@ struct Voice {
             if(remaining<1e-8&&age>512)awake=0;
         }
         if(!awake)for(auto& r:bank)r.x=r.v=0;
-        if(rise>0){sum*=1.-double(rise)/riseLength;--rise;}
+        double level=gain;
+        if(rise>0){level*=1.-double(rise)/riseLength;sum*=1.-double(rise)/riseLength;--rise;}
+        radiation=radiation.scaled(level);
         return sum*gain;
     }
 };
@@ -552,12 +564,25 @@ struct Engine {
     }
     void hit(int b,int art,double vel,double rate,foundry::Contact point={},const pm::play::Profile* profile=nullptr){
         if(b>=slots(a))return;
+        if(art!=4&&studio.options.kind!=pm::model::legacy){
+            auto& v=voices[b];
+            v.player=studio.perform(b);
+            v.responseModel=studio.emitters[b].response;
+            if(v.responseModel.restart){
+                for(auto& m:v.bank)m.x=m.v=0;
+                for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
+                v.bounce=0;
+            }
+            vel=std::clamp(vel*v.player.power*v.responseModel.drive,.001,1.);
+        }
         varyContact(voices[b],a,b,art,point,vel,randomizer[b],[&]{
+            auto& hand=voices[b].player;
+            if(point.face){point.x=hand.shift(point.x,hand.dx);point.y=hand.shift(point.y,hand.dy);}
             voices[b].point=art==4?foundry::Contact{}:point;
             voices[b].strike(56+art,vel,rate);
         },profile);
         if(art!=4)radiation(b);
-        if(art==4||!a[163])return;
+        if(art==4||!studio.options.linked()||!a[163])return;
         for(int j=0;j<slots(a);j++)if(j!=b){
             auto& v=voices[j];v.awake=int(rate*6);
             for(int i=0;i<3;i++){
@@ -606,7 +631,7 @@ struct Engine {
             early=unsigned(rate*distance);late=unsigned(rate*(distance+times[environment]));wide=unsigned(rate*spread);
             double send=environment?a[roomId]*.017/std::sqrt(a[roomDistance]):0;
             roomL=send*std::sqrt(1-a[roomPan]*.01);roomR=send*std::sqrt(1+a[roomPan]*.01);
-            transfer=a[linkId]*.000006*(1-.32*a[standId])*(1-.12*a[layoutId]);
+            transfer=double(studio.options.linked())*a[linkId]*.000006*(1-.32*a[standId])*(1-.12*a[layoutId]);
             bool sync=a[162]==2&&bpm>0;
             running=a[162]&&(a[162]!=2||playing);
             phraseIncrement=(bpm>0&&a[162]!=1?bpm:a[161])/(30*rate);
@@ -625,6 +650,7 @@ struct Engine {
                     v.spatialMic=studio.physical(i);v.prevRate=0;
                 }
                 v.configure(rate);
+                v.responseModel.update(studio.options,i,rate);
                 studio.prepare(i,int(v.ext[micId]),v.p[32],v.p[33],1,i,331.3+.606*a[tempId]);
                 radiation(i);
                 gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
@@ -742,12 +768,20 @@ struct Engine {
             for(int b=0;b<slots(a);b++){
                 auto& v=voices[b];auto m=v.ext;
                 double x=raw[b]+(v.p[35]?0:(sum-raw[b])*m[bleedId]*.003);
-                x=studio.process(b,x);
+                x=studio.process(b,x,v.radiation);
                 delays[b][pos&2047]=float(x);
                 x=delays[b][(pos-unsigned(rate*m[delayId]*.001))&2047]*(m[invertId]?-1:1);
                 double side=(x-v.previousSample)*width[b];v.previousSample=x;
                 double dl=(x+side)*left[b],dr=(x-side)*right[b];l+=dl;r+=dr;
-                if(multi){int ch=2*(b+(b>=4));dl*=master;dr*=master;studio.limit(dl,dr,b);out[ch][t]=std::tanh(dl);out[ch+1][t]=std::tanh(dr);}
+                if(multi&&studio.options.split()){
+                    const int ch=2*(b+(b>=4)),other=2*(maxSlots+1+b);
+                    const double gain=master*(m[invertId]?-1.:1.);
+                    auto send=[&](int first,double sample,unsigned lane){
+                        double u=sample*gain*left[b],w=sample*gain*right[b];
+                        studio.limit(u,w,lane);out[first][t]=float(std::tanh(u));out[first+1][t]=float(std::tanh(w));
+                    };
+                    send(ch,studio.capsuleA[b],b);send(other,studio.capsuleB[b],maxSlots+1+b);
+                }else if(multi){int ch=2*(b+(b>=4));dl*=master;dr*=master;studio.limit(dl,dr,b);out[ch][t]=std::tanh(dl);out[ch+1][t]=std::tanh(dr);}
             }
             auto tap=[&](unsigned d){return room[(pos-d)&262143];};
             double reflection=tap(late),other=tap(late+wide*2);
@@ -757,7 +791,8 @@ struct Engine {
             room[pos&262143]=float(environment?.5*sum+feedback[environment]*.5*(tail[0]+tail[1]):0);
             ++pos;
             double wetL=0,wetR=0;
-            studio.wet.add(.5*(l+r),wetL,wetR);
+            studio.returns(.5*(l+r),wetL,wetR);
+            studio.monitor(.5*master*(l+r+wetL+wetR));
             l=(multi?0:l)+wetL+roomL*(.48*tap(early)+tail[0]);
             r=(multi?0:r)+wetR+roomR*(.48*tap(early+wide)+tail[1]);
             peak=std::max(peak,master*std::max({std::abs(sum),std::abs(l),std::abs(r)}));
