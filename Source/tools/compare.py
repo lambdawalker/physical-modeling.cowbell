@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
 import array, pathlib, subprocess, wave
 source=pathlib.Path(__file__).resolve().parent
 out=source.parent.parent/'Demos'

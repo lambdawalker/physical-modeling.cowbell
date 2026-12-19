@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 mkdir -p out
 "${CXX:-g++}" -std=c++20 -O2 -I.. -I../standalone ../tests/strike-test.cpp -o out/strike-test
 out/strike-test > out/strike.f32
-python3 - <<'PY'
+uv run - <<'PY'
 import wave,array,pathlib
 x=array.array('f',pathlib.Path('out/strike.f32').read_bytes())
 assert len(x)==12*48000

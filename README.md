@@ -123,6 +123,8 @@ For keyboard strokes and classic MIDI, **Contact → Classic gesture** still off
 
 ## Build from source
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python tools. Run scripts with `uv run`. The first run can download the interpreter and dependencies declared in each script.
+
 Clone with submodules to get DPF, Pugl, bgfx, bx and bimg at their pinned revisions.
 
 ```sh

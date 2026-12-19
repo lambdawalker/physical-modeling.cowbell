@@ -41,4 +41,4 @@ for license in Source/DPF/LICENSE Source/DPF/dgl/src/pugl-upstream/COPYING Sourc
   cat "$license" >> "$notices"
 done
 dpkg-deb --root-owner-group --build "$root" "dist/Foundry-${v}-Linux-amd64.deb"
-python3 -m zipfile -c "dist/Foundry-$v-Linux-VST3.zip" bin/{Foundry,FoundryMulti}.vst3 "$notices" Source/{fit1.txt,calibrate.py,standalone/PLAY.txt}
+uv run -m zipfile -c "dist/Foundry-$v-Linux-VST3.zip" bin/{Foundry,FoundryMulti}.vst3 "$notices" Source/{fit1.txt,calibrate.py,standalone/PLAY.txt}

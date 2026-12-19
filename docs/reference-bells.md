@@ -49,11 +49,11 @@ Rerunning the same comparison in 3.2.1 gives **0.585** for the best match among 
 
 The check uses cosine similarity across four Hann-windowed magnitude spectra at 0–20, 18–65, 60–110 and 110–158 ms. Bins are 10 Hz wide below 9 kHz, smoothed with an 18 Hz Gaussian standard deviation. A separate peak search uses the first 5,200 samples at 48 kHz from 270 Hz up to 9 kHz. It has a 1 Hz FFT grid. Echoes and nearly equal peaks can change which mode wins.
 
-Run the following from the project root on Linux with a C++20 compiler and Python with NumPy. The optional comparison requires SciPy, PyAV and the matching local audio tracks. The [comparison script](../Source/tools/reference-check.py) lists the video IDs and strike offsets. It reads files by ID and makes no downloads.
+Run the following from the project root on Linux with a C++20 compiler and `uv`. The script declares NumPy, SciPy and PyAV. Supply the matching local audio tracks for the optional comparison. The [comparison script](../Source/tools/reference-check.py) lists the video IDs and strike offsets. It reads files by ID and makes no downloads.
 
 ```sh
-python3 Source/tools/reference-check.py --demo /tmp/reference-bells.wav
-python3 Source/tools/reference-check.py --audio ~/dev/cowbell-videos/audio
+uv run Source/tools/reference-check.py --demo /tmp/reference-bells.wav
+uv run Source/tools/reference-check.py --audio ~/dev/cowbell-videos/audio
 ```
 
 ## Dimensions
