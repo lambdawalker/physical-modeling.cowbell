@@ -16,6 +16,31 @@ using namespace foundry;
 
 int main(){
     SoftwareCanvas display;
+    {
+        Workshop editor;
+        Pose camera;
+        auto write=[&](int i,float v){editor.a[i]=v;};
+        editor.rack=false;
+        editor.keyEditor.choose(60,0);
+        auto book=editor.book();
+        editor.keyEditor.assign(book,{0,4},write);
+        camera.yaw=.8f;camera.pitch=-.16f;camera.zoom=1.37f;
+        display.paint({1120,800},editor,camera,-1,true);
+        auto& guide=editor.keyEditor.guide;
+        assert(guide.visible&&guide.part==0);
+        int x=guide.anchorX,y=guide.anchorY;
+        assert(guide.at(x,y).face==1);
+        assert(editor.click(x,y,true,write));
+        auto hit=guide.at(x+3,y);
+        assert(hit.face==1);
+        assert(editor.keyEditor.move(x+3,y,book,write));
+        auto saved=book.read(book.route(60));
+        assert(saved[pm::play::Face]==1&&saved[pm::play::X]==int(std::lround(hit.x)));
+        assert(saved[pm::play::Y]==int(std::lround(hit.y)));
+        camera.pan.x+=18;
+        display.paint({1344,960},editor,camera,-1,true);
+        assert(guide.visible&&std::abs(guide.anchorX-x-3-18)<3);
+    }
     Workshop w;
     Pose p;
     for(Canvas size:{Canvas{840,600},Canvas{1344,960},Canvas{1491,923}}){

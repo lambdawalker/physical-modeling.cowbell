@@ -26,6 +26,10 @@ In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pa
 
 Click the small rectangle above a key to edit it without playing it. Scroll to reach any MIDI note from 0 to 127. The color at the tip matches the destination in the instrument selector. Play the key itself to audition the result.
 
+**Edit on the 3D model.** With the key editor open, the amber point marks the saved offset before MIDI movement. The teal area shows the variation shape, radii and angle from **Position**. Click or drag on the assigned bell to move the point without playing a note. A new click can select another playable face. A drag stays on the face where it started. Middle-drag to orbit, Shift + middle-drag to pan and scroll to zoom. If the point is hidden, rotate the model to bring it into view. Use **Copy** first to edit just this key.
+
+![A custom execution projected onto the 3D instrument and its square position map](Screenshots/Execution.png)
+
 **Studio** starts with the live controls. **Rock**, **Cha-cha**, **Salsa** and **Timba** each suggest a different fingering for C4–B4 (MIDI 60–71). They are editable maps. You supply the rhythm. Changing an assignment affects only the current layout.
 
 Select a bell, its gesture, grip and release. The position belongs to the front, bend or side. Try **Salsa** on C4 for the bend, D4 for the side and F4 for the mouth.

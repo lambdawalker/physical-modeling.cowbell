@@ -27,7 +27,7 @@ struct Workshop {
     }
     bool aim(const foundry::Pose& camera,int x,int y,bool enabled){
         auto previous=pointer;
-        pointer=enabled?pick(camera,x,y):foundry::Pick{};
+        pointer=enabled&&!keyEditor.open()?pick(camera,x,y):foundry::Pick{};
         crossX=x;crossY=y;
         return pointer.point.face||previous.point.face;
     }
@@ -173,8 +173,9 @@ struct Workshop {
     }
     void scene(foundry::Pose& camera){
         pickerReady=false;
-        shape(camera,bell);
-        camera.count=slots(a);camera.group=rack?group:nullptr;camera.selected=bell;
+        int selected=keyEditor.open()?keyEditor.selection(book()).part:bell;
+        shape(camera,rack?bell:selected);
+        camera.count=slots(a);camera.group=rack?group:nullptr;camera.selected=selected;
         if(!rack)return;
         auto now=Time::now();
         for(int b=0;b<slots(a);b++){
@@ -333,9 +334,9 @@ struct Workshop {
     }
     void shape(foundry::Pose& p,int b){
         p.target=contacts[b];
-        p.hovered=pointer.point.face&&b==(rack?pointer.item/5:bell)?pointer.point.face:foundry::Areas::classic;
+        p.hovered=!keyEditor.open()&&pointer.point.face&&b==(rack?pointer.item/5:bell)?pointer.point.face:foundry::Areas::classic;
         auto& t=strikes.targets[b];
-        p.preview=b==bell&&t.preview?t.point:foundry::Contact{};
+        p.preview=!keyEditor.open()&&b==bell&&t.preview?t.point:foundry::Contact{};
         auto v=a+baseFor(b);auto size=shellSize(v);p.mode=view;p.layout=int(a[layoutId]);p.standType=int(a[standId]);p.exploded=exploded;
         auto e=a+part(b);p.mount=mountFor(int(v[6]),e);p.dent=e[dentId]*.01f;p.asym=e[asymId]*.01f;p.mic=int(e[micId]);
         // One model unit represents 95 mm. Ring 11 is the outer lip.
@@ -500,7 +501,9 @@ struct Workshop {
                 keyEditor.choose(action<0?key:noteForAction(a,action),action>=0&&action<5*slots(a)?action/5:bell);
                 pointPad.open=false;return true;
             }
-            if(keyEditor.down(x,y,reverse,input,book(),write))return true;
+            bool viewControl=ui::focus.contains(x,y)||ui::resetView.contains(x,y)||
+                ui::mode.contains(x,y)||ui::model.contains(x,y)||ui::vibration.contains(x,y);
+            if(keyEditor.down(x,y,reverse,input,book(),write,viewControl))return true;
         }
         if(picking){
             picking=false;
@@ -738,6 +741,11 @@ struct Workshop {
             g.center(resetView,"Reset view",sand,regular);
         }
         g.fill({28,523,604,1},edge);
+        if(threeD&&keyEditor.open()){
+            keyEditor.legend(g,book(),543);
+            g.text(32,562,"Drag to position   /   MMB orbit   /   Shift + MMB pan   /   Wheel zoom",sand);
+            return;
+        }
         const auto& t=strikes.targets[bell];
         bool aiming=pointer.point.face||t.preview;
         auto point=pointer.point.face?pointer.point:t.preview?t.point:contacts[bell];
@@ -781,6 +789,25 @@ struct Workshop {
         }
     }
     void draw(ui::Painter& g,foundry::Pose& camera,bool activeNote,bool modelView){
+        if(keyEditor.open()&&modelView&&!picking){
+            keyEditor.project(g,ui::stage,book(),[&](auto& guide,pm::play::Kind){
+                foundry::Mesh mesh;
+                mesh.prepare(camera,true);
+                int b=guide.part;
+                auto start=mesh.rack?mesh.ranges[b].start:0;
+                const auto& pose=mesh.rack?mesh.shells[b]:mesh.pose;
+                using namespace foundry;
+                Wall walls[]={{start,pose,Areas::front,mesh.rack},{start,pose,Areas::bend,mesh.rack},
+                              {start,pose,Areas::side,mesh.rack}};
+                guide.raster(mesh.triangles,mesh.triangles.size(),[&](pm::ui::Hit h)->pm::ui::ExecutionSurface::Point{
+                    for(int face=0;face<3;++face){
+                        auto p=walls[face].resolve(h);
+                        if(p.face)return {float(p.x),float(p.y),face};
+                    }
+                    return {};
+                });
+            });
+        }else keyEditor.guide.clear();
         drawContent(g,camera,activeNote,modelView);
         if(stripVisible())studioPanel.paint(g,micStrip());
     }
