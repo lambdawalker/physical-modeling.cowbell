@@ -65,3 +65,4 @@ Thumbs.db
 .idea/
 .vscode/
 /Source/tools/legacy-serve.py
+/preview/

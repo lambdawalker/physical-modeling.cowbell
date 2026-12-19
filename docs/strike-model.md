@@ -4,6 +4,10 @@
 
 Try playing the same note twice at the same velocity. Aim the first hit at the center of the broad wall and the second at the rolled lip. The stick touches a different part of the shell, so the mix of vibrations changes. Both hits feed the same bell. You can still close your hand on the sound left by the first hit.
 
+## The strike and the resting hand
+
+The execution point chooses where the next blow lands on the three working areas. The [Bodies pad](../README.md#modeling-and-capture) sets an independent resting contact on one bell. Raise its Pressure while the bell sounds and move it without striking again. Listen to the changing tail. Return Pressure to zero and keep the grip fixed before testing the surface.
+
 ## Follow a strike around the shell
 
 Choose **Original** on Bell 1, switch off variation, set velocity to 105 and keep Y at 95. Use the area buttons beside the keyboard to turn the bell toward you. Type each X value and click **Strike**. Leave time for the bell to settle between comparisons.
