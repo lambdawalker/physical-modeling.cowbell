@@ -292,9 +292,26 @@ In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pa
 
 MODEL + I/O
 
-Use Bodies, Contact and Player to enable the models individually. Inspect
-shows the live spectrum and an animated mode diagram. Drop a room WAV
-onto the standalone window, enable Custom IR and drag IR level vertically.
-The standalone always mixes to stereo. In the Multi plug-in, click One mix
-in Outputs to choose By instrument or By mic. Room uses pair 5 in both
-split modes. By mic adds the B capsules on pairs 15 through 27.
+Select Bell 1. Play open mouth, muted body, open body and muted mouth on
+MIDI 60–63. Repeat at one velocity, listening for the attack at the lip. Use
+T (64) to choke the bell. Change the grip during the next open note to
+shorten the ring gradually.
+
+Under Bodies, turn Sympathetic off to remove both sympathy and stand
+transfer. Listen again with two mounted bells and coupling enabled.
+
+Open Model + I/O beside Mic + FX. Player starts on Experienced with Humanize
+enabled. In Inspect, compare the live spectrum with the slow-motion mode
+illustration.
+
+In Outputs, try Close or Overhead. Live stage enables microphone B. Turn on
+Pickup 3D to see each pattern. Drop a room WAV on the standalone window,
+enable Custom IR and drag IR level vertically. In the VST3 use Import WAV.
+
+The standalone and regular VST3 mix to stereo. Multi starts on One mix on
+pair 1. In Outputs keep Independent outs on and click the route name.
+
+By instrument combines A and B. Bells 1–4 use pairs 1–4. Bells 5–13 use
+pairs 6–14. Room uses pair 5. By mic leaves A in place and adds B on pairs
+15 through 27. If B is silent, check its pattern and enable the pair in the
+host.

@@ -1,0 +1,22 @@
+{
+  "title": "Move from the mouth to the body",
+  "keys": "Q W E R T",
+  "phrase": "Select Bell 1. Play open mouth, muted body, open body and muted mouth on MIDI 60–63. Repeat at one velocity, listening for the attack at the lip.",
+  "stop": "Use T (64) to choke the bell. Change the grip during the next open note to shorten the ring gradually.",
+  "alt": "Foundry editor with the bell rack, surface controls and keyboard",
+  "steps": [
+    [
+      "Follow the bend",
+      "Choose Front, Bend or Side. Keep X centered and move from Y 8 to 95. Listen for the rolled lip giving way to the wall."
+    ],
+    [
+      "Isolate one bell",
+      "Under Bodies, turn Sympathetic off to remove both sympathy and stand transfer. Listen again with two mounted bells and coupling enabled."
+    ],
+    [
+      "Rest a hand",
+      "Select Part 1 on the damper pad. While a bell rings, increase Pressure and move the point. Return Pressure to zero before comparing two attacks."
+    ]
+  ],
+  "pairs": "Bells 1–4 use pairs 1–4. Bells 5–13 use pairs 6–14."
+}
