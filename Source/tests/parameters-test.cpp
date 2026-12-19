@@ -9,6 +9,7 @@ constexpr int rate=48000;
 using Audio=std::vector<float>;
 static Audio render(int id,float value){
     auto e=std::make_unique<Engine>();
+    e->setParameterValue(163,0); // Isolate the tested voice unless the test requests coupling.
     auto set=[&](int i,float v){e->setParameterValue(i,v);};
     for(int j:variations)set(j,0);
     int frames=12000;

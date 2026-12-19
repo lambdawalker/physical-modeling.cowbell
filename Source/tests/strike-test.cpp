@@ -9,6 +9,7 @@ constexpr int rate=48000, frames=rate*4;
 static float left[frames],right[frames];
 static void render(int profile,int variation,int grip,int angle,bool groove,int note=60){
     Foundry voice;
+    voice.setParameterValue(163,0); // Compare the struck voice in isolation.
     voice.setParameterValue(6,profile);
     for(int id:variations)voice.setParameterValue(id,0);
     voice.setParameterValue(7,variation);

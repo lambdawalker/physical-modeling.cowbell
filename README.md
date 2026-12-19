@@ -241,7 +241,7 @@ The [shared engine guide](https://github.com/lambdawalker/physical-modeling.puls
 
 ## Modeling and capture
 
-Open **Model + I/O** next to **Mic + FX**. Rack transfer depends on the mount and coupling. Use the damper pad to tame an individual bell.
+Open **Model + I/O** next to **Mic + FX**. Sympathy starts at 16% on a new rack. Set it to zero for complete isolation or switch off Sympathetic to bypass both sympathy and stand transfer. Rack transfer depends on the mount and coupling. Use the damper pad to tame an individual bell.
 
 **Foundry Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
 
