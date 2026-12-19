@@ -17,8 +17,8 @@ static void checkPiano(){
         w.keyHeight=height;
         w.pianoOffset=0;
         auto layout=w.keyboardLayout();
-        assert(layout.keys[6].rect.w==25&&layout.keys[7].rect.w==16);
-        assert((layout.limit>0)==(count>=9));
+        assert(layout.keys[0].rect.w>=25&&layout.keys[1].rect.w==20);
+        assert(layout.limit>0);
         assert(!w.beginPianoDrag(64,710));
         assert(w.pressPiano(ui::strikeButton.cx(),ui::strikeButton.cy(),write)==-1);
         for(int j=0;j<layout.count;j++){
@@ -27,7 +27,7 @@ static void checkPiano(){
             w.pianoOffset=std::clamp(k.rect.cx()-ui::keys.cx(),0,layout.limit);
             int x=k.rect.cx()-w.pianoOffset,n=layout.action(j);
             assert(w.pianoAt(x,y)==n);
-            if(n<count*5||n>=phraseBase){
+            if(n>=0&&(n<count*5||n>=phraseBase)){
                 assert(midiAction(w.a,noteForAction(w.a,n))==n);
                 if(w.beginPianoDrag(x,y))assert(w.endPianoDrag(x+1,y,write)==n);
             }
@@ -39,20 +39,21 @@ static void checkPiano(){
             // Begin on the far right (including unassigned keys), then
             // return from a phrase key without sounding either endpoint.
             assert(w.beginPianoDrag(1088,666));
-            assert(w.movePiano(1700)&&w.pianoOffset==0);
-            assert(w.endPianoDrag(1700,666,write)==-1);
+            assert(w.movePiano(2800)&&w.pianoOffset==0);
+            assert(w.endPianoDrag(2800,666,write)==-1);
             assert(w.beginPianoDrag(305,666));
-            assert(w.endPianoDrag(-200,666,write)==-1);
+            assert(w.endPianoDrag(-1800,666,write)==-1);
             assert(w.pianoOffset==layout.limit&&slots(w.a)==count);
             auto thumb=w.keyboardLayout().thumb();
             assert(w.beginPianoDrag(thumb.cx(),thumb.cy()));
             assert(w.endPianoDrag(0,thumb.cy(),write)==-1&&w.pianoOffset==0);
-            assert(w.scrollPiano(600,700,-10)&&w.pianoOffset==layout.limit);
+            assert(w.scrollPiano(600,700,-30)&&w.pianoOffset==layout.limit);
         }else{
             assert(!w.beginPianoDrag(600,700)&&!w.scrollPiano(600,700,1));
         }
         if(count<maxSlots){
-            auto r=w.keyboardLayout().keys[6+count*5].rect;
+            w.pianoOffset=w.keyboardLayout().reveal(60+count*5,60+count*5);
+            auto r=w.keyboardLayout().keys[60+count*5].rect;
             assert(w.pressPiano(r.cx(),r.y+r.h-8,write)==count*5);
             assert(slots(w.a)==count+1);
         }
@@ -61,7 +62,7 @@ static void checkPiano(){
     for(int b=maxSlots-1;b>=0;b--){
         w.bell=b;w.clampSelection();
         auto layout=w.keyboardLayout();
-        for(int j=6+5*b;j<11+5*b;j++){
+        for(int j=60+5*b;j<65+5*b;j++){
             auto r=layout.keys[j].rect;
             assert(r.x>=ui::keys.x&&r.x+r.w<=ui::keys.x+ui::keys.w);
         }

@@ -257,6 +257,15 @@ static void geometry(){
     assert(mesh.marks==maxSlots+1&&mesh.triangles.size()*sizeof(Vertex)<=4096*1024);
 }
 int main(){
+    {
+        Engine e;
+        auto r=pm::play::Route{1,0};
+        e.setParameterValue(Executions::first+pm::play::Book::keys+126,r.code());
+        MidiEvent hit{0,3,{144,126,103}};
+        float l[512]{},rr[512]{};float* out[]={l,rr};
+        e.run(nullptr,out,512,&hit,1,48000);
+        assert(e.getParameterValue(total+1)>0&&e.getParameterValue(total)==0);
+    }
     sound();automaticContact();routing();geometry();
     puts("Three work areas, 35 profiles, per-channel aim, stick alignment and 13-bell picking passed.");
 }

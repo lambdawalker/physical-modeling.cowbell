@@ -1,5 +1,16 @@
 Foundry 3.4.0   /   Campana
 
+Execution profiles
+Click the small rectangle above any key to choose its destination and
+execution. Match the key tip to the selector color. Click the key to play.
+Studio starts live. Rock, Cha-cha, Salsa and Timba suggest assignments
+for C4–B4 (MIDI 60–71). Copy before editing a single key independently.
+Default restores the key. Reset twice restores a shared execution.
+On Position, set the offset and the two radii. Zero disables variation.
+Switches use CC102/103 for distance and CC112/113 at 64 or higher
+for negative movement. Bipolar centers CC102/103 at 64. Separate
+subtracts CC112/113 from CC102/103. CC121 clears movement.
+
 The top bar shows the full preset name and an abbreviation on each numbered
 slot. Use the wheel over the slots or click the arrows at the ends to reach
 all 13. The piano shows note names and octaves alongside the typing
@@ -30,7 +41,7 @@ controller. Right-click the pad to center it. Right-click a slider to
 reset that axis.
 
 Choose the ellipse for a rounded area or the rectangle for independent X
-and Y movement. The cross varies one axis at a time. The teal area stays
+and Y movement. The teal area stays
 within the current surface. Set one slider to zero to move along a line,
 or both to zero to repeat the same target. Press Strike to hear the point.
 MIDI notes use the incoming coordinates for their channel.

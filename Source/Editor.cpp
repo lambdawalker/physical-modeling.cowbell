@@ -104,7 +104,7 @@ class Editor final : public UI {
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
         if(i>=Depths::first){
-            if(i<parameterCount){wk.a[i]=v;dirty=true;repaint();}
+            if(i<parameterCount){wk.a[i]=i>=Executions::first?Executions::clean(i,v):v;dirty=true;repaint();}
             return;
         }
         if(i>=total){
@@ -170,6 +170,16 @@ class Editor final : public UI {
         animate(index,velocity);
     }
     void playKey(int note){
+        if(note<0)return;
+        int midiKey=note>=128?note-128:noteForAction(wk.a,note);
+        auto route=wk.book().route(midiKey);
+        if(route.silent())return;
+        if(route.assigned()){
+            wk.bell=route.part;wk.rackSlots.reveal(wk.bell);
+            int velocity=wk.strikes.targets[wk.bell].velocity;
+            values=wk.values();sendNote(0,midiKey,velocity);sendNote(0,midiKey,0);
+            dirty=true;return;
+        }
         if(note>=phraseBase){
             int midi=noteForAction(wk.a,note);sendNote(0,midi,115);sendNote(0,midi,0);return;
         }
@@ -187,7 +197,7 @@ class Editor final : public UI {
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
-        knob=wk.micDrag=wk.strikes.drag=-1;wk.pointPad.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        knob=wk.micDrag=wk.strikes.drag=-1;wk.keyEditor.drag=wk.pointPad.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
@@ -253,7 +263,7 @@ class Editor final : public UI {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         auto write=[&](int i,float v){commit(i,v);};
         if(!e.press){
-            wk.pointPad.drag=-1;
+            wk.keyEditor.drag=wk.pointPad.drag=-1;
             if(wk.strikes.drag>=0){wk.strikes.drag=-1;return true;}
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
@@ -314,6 +324,7 @@ class Editor final : public UI {
     }
     bool onMotion(const MotionEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
         if(wk.pointPad.drag>=0){
             wk.editPoint(x,y,false,false,[&](int i,float v){commit(i,v);});
             dirty=true;repaint();return true;

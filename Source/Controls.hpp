@@ -1,4 +1,5 @@
 #pragma once
+#include "vendor/pulso/common/include/pm/play/execution.hpp"
 #include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 
 #include <array>
@@ -160,6 +161,7 @@ inline double displayed(int i,double value,int profile){
 
 constexpr int stride=40,global=160,cal=172,legacyMap=206,phraseMeter=207;
 #include "Studio.hpp"
+constexpr auto executionKind=pm::play::Foundry;
 #include "vendor/pulso/common/include/pm/dsp/rack_variation.inc"
 inline int mountFor(int profile,const float* ext){
     const int mode=int(ext[mountId]);
@@ -212,7 +214,8 @@ inline bool discrete(int i){
  int j=i%stride;return j==6||j==18||j==23||j==35||j==36;
 }
 inline Control spec(int i){
- if(i>=Depths::end)return {"Point shape","point_shape","",0,2,0};
+ if(i>=Executions::first)return {"Execution","execution","",0,float(Executions::high(i)),0};
+ if(i>=Depths::end)return {"Point shape","point_shape","",0,1,0};
  if(i>=Depths::first)return {"Variation","depth","%",0,Depths::mapping(i)?120.f:100.f,0};
  if(i>=gestureStart)return gestureControls[gestureField(i)];
  if(i==slotsId)return {"Bell count","count","",1,13,4};
@@ -233,6 +236,7 @@ inline Control spec(int i){
  return controls[j];
 }
 inline float clean(int i,float x){
+ if(i>=Executions::first)return Executions::clean(i,x);
  auto k=spec(i);x=std::clamp(x,k.low,k.high);return discrete(i)?float(int(x+.5f)):x;
 }
 

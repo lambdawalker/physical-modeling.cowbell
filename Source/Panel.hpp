@@ -49,7 +49,9 @@ struct Workshop {
     static constexpr const char* letters="QWERTYUIOPASDFGHJKLZXCVBNM";
     static constexpr const char* strokes[]={"Open mouth","Muted body","Open body","Muted mouth","Choke"};
     static constexpr const char* instruments[]={"Bell 1","Bell 2","Bell 3","Bell 4","Bell 5","Bell 6","Bell 7","Bell 8","Bell 9","Bell 10","Bell 11","Bell 12","Bell 13"};
-    int pianoOffset=0,grabX=0,grabY=0,grabOffset=0;
+    pm::ui::KeyEditor keyEditor;
+    pm::play::Book book()const{return Executions::book(a,slots(a));}
+    int pianoOffset=pm::ui::Piano::home(54),grabX=0,grabY=0,grabOffset=0;
     enum PianoDrag {idle,pressed,panning,scrollbar} pianoDrag=idle;
     pm::ui::RackPiano keyboardLayout()const{
         return {54,phraseBase,slots(a),5,pianoOffset,keyHeight};
@@ -57,8 +59,8 @@ struct Workshop {
     pm::ui::Slots rackSlots=ui::strip;
     void revealBell(){
         rackSlots.reveal(bell);
-        int first=6+5*bell;
-        pianoOffset=bell?keyboardLayout().reveal(first,first+4):0;
+        int first=60+5*bell;
+        pianoOffset=bell?keyboardLayout().reveal(first,first+4):pm::ui::Piano::home(54);
     }
     int bank()const{return bell/4*4;}
     void clampSelection(){
@@ -141,14 +143,15 @@ struct Workshop {
         layout.paint(g,[&](int j)->pm::ui::PianoLabel{
             constexpr const char* codes[]={"O","MB","B","M","X"};
             int n=layout.action(j);
+            if(n<0)return {j,0,nullptr,false,true};
             bool phrase=n>=phraseBase,unused=!phrase&&n>=slots(a)*5;
             bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:
                             std::chrono::duration<float>(now-played[n]).count()<.19f;
             int index=phrase?20+n-phraseBase:n-bank()*5;
             char key=unused?'+':phrase||(index>=0&&index<20)?letters[index]:0;
             return {noteForAction(a,n),key,phrase||unused?nullptr:codes[n%5],
-                    phrase,unused,lit,!phrase&&n/5==bell};
-        });
+                    phrase,unused,lit,!phrase&&n/5==bell,phrase?-1:n/5};
+        },book(),keyEditor.note,bell);
     }
     void strike(int b,unsigned code){
         if(recording&&code)take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),5*b+int((code>>7)&7),int(code&127),contacts[b]});
@@ -239,6 +242,7 @@ struct Workshop {
         learn=-1;message=cc<0?"Controller reset":"Controller assigned";
     }
     template<class Write>void type(unsigned key,Write write){
+        if(keyEditor.type(key,input,book(),write))return;
         input.key(key,[&](int i,float v){
             if(Depths::depth(i)){write(i,clean(i,v));return;}
             if(i>=StrikePanel::firstEntry)
@@ -391,19 +395,19 @@ struct Workshop {
         if(!f){message=save?"Cannot save slot":"File missing or unreadable";return;}
         int start=fit?cal:0;
         if(save){
-            fprintf(f,"342\n");
+            fprintf(f,"343\n");
             for(int i=0;i<total;i++)fprintf(f,"%.9g\n",meter(i)?0.:a[i]);
             for(int i=Depths::first;i<parameterCount;++i)fprintf(f,"%.9g\n",a[i]);
             message=fclose(f)?"Save failed":"Kit saved";return;
         }
         float data[parameterCount]{};int version=0;
-        bool ok=fscanf(f,"%d",&version)==1&&(fit?version==221:version==220||version==222||version==223||version==300||version==310||version==340||version==341||version==342);
+        bool ok=fscanf(f,"%d",&version)==1&&(fit?version==221:version==220||version==222||version==223||version==300||version==310||version==340||version==341||version==342||version==343);
         int end=version>=340?total:version==310?extraBands:version==300?cpuMeter:version>=222?phraseMeter:legacyMap;
         for(int i=start;ok&&i<end;i++){
             auto k=spec(i);
             ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]>=k.low&&data[i]<=k.high;
         }
-        if(version==341||version==342)for(int i=Depths::first;ok&&i<(version==341?Depths::end:parameterCount);++i)
+        if(version==341||version==342||version==343)for(int i=Depths::first;ok&&i<(version==341?Depths::end:version==342?Executions::first:parameterCount);++i)
             ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]==clean(i,data[i]);
         fclose(f);
         if(!ok){message="Invalid file";return;}
@@ -428,7 +432,12 @@ struct Workshop {
         return -1;
     }
     template<class Write>int pressPiano(int x,int y,Write write){
+        int note=keyboardLayout().indexAt(x,y);
         int n=pianoAt(x,y);
+        if(n>=0)note=noteForAction(a,n);
+        auto r=book().route(note);
+        if(r.silent())return -1;
+        if(r.assigned())return 128+note;
         if(n>=slots(a)*5&&n<phraseBase)write(slotsId,n/5+1);
         return n;
     }
@@ -476,6 +485,15 @@ struct Workshop {
     }
     template<class Write>bool click(int x,int y,bool threeD,Write write,bool reverse=false){
         input.cancel();
+        if(!picking){
+            auto piano=keyboardLayout();
+            if(int key=piano.configAt(x,y);key>=0){
+                auto action=piano.action(key);
+                keyEditor.choose(action<0?key:noteForAction(a,action),action>=0&&action<5*slots(a)?action/5:bell);
+                pointPad.open=false;return true;
+            }
+            if(keyEditor.down(x,y,reverse,input,book(),write))return true;
+        }
         if(picking){
             picking=false;
             for(int i=0;i<bellCount;i++)if(choice(i).contains(x,y))write(base()+6,bellOrder[i]);
@@ -780,6 +798,7 @@ struct Workshop {
             return;
         }
         toolbar(g,pose,threeD);
+        if(keyEditor.open()){keyEditor.paint(g,input,book());return;}
         if(pointPad.open){pointPad.paint(g,input,pointData(bell),true);return;}
         if(!page&&!compact){playPanel(g,pose,active);return;}
         g.frame(side,surface,12);

@@ -420,6 +420,8 @@ struct Voice {
     }
 };
 struct Engine {
+    pm::play::Controls displacement;
+    pm::play::Book book()const{return Executions::book(a,slots(a));}
     float a[parameterCount]{};
     pm::dsp::Performance randomizer[maxSlots];
     Voice voices[maxSlots];
@@ -486,6 +488,7 @@ struct Engine {
     int64_t step=-1;
     Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;activate();}
     void activate(){
+        displacement.reset();
         stopPhrase();phase=0;step=-1;
         std::fill_n(aim,16,foundry::Contact{});
         auditions.drain([](auto){});
@@ -532,12 +535,12 @@ struct Engine {
             v.profile=int(v.p[6]);v.prevRate=0;
         }else if(i>=cal)for(auto& v:voices)v.prevRate=0;
     }
-    void hit(int b,int art,double vel,double rate,foundry::Contact point={}){
+    void hit(int b,int art,double vel,double rate,foundry::Contact point={},const pm::play::Profile* profile=nullptr){
         if(b>=slots(a))return;
         varyContact(voices[b],a,b,art,point,vel,randomizer[b],[&]{
             voices[b].point=art==4?foundry::Contact{}:point;
             voices[b].strike(56+art,vel,rate);
-        });
+        },profile);
         if(art==4||!a[163])return;
         for(int j=0;j<slots(a);j++)if(j!=b){
             auto& v=voices[j];v.awake=int(rate*6);
@@ -627,6 +630,7 @@ struct Engine {
                 auto& ev=events[e++];auto d=ev.data;
                 if(ev.size<2)continue;
                 int s=d[0]&240,k=d[1],offset=midiAction(a,k);
+                if(s==176&&ev.size>=3&&k==121)displacement.receive(book().mode(),d[0]&15,k,0);
                 if(s==176&&ev.size>=3&&k==121)aim[d[0]&15]={};
                 if(s==176&&ev.size>=3&&k<120){
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
@@ -648,9 +652,20 @@ struct Engine {
                         }
                     }
                     if(mapped){refresh(t);continue;}
+                    displacement.receive(book().mode(),d[0]&15,k,d[2]&127);
                     performanceCC(d[0]&15,k,d[2]&127,rate);
                 }
                 if(s==144&&ev.size>=3&&d[2]){
+                    auto r=book().route(k);
+                    if(r.silent())continue;
+                    if(r.assigned()){
+                        auto p=displacement.strike(book(),r,d[0]&15,randomizer[r.part]);
+                        foundry::Areas::Face faces[]={foundry::Areas::front,foundry::Areas::bend,foundry::Areas::side};
+                        foundry::Contact point{faces[p[pm::play::Face]],(unsigned char)p[pm::play::X],(unsigned char)p[pm::play::Y]};
+                        voices[r.part].wait=voices[r.part].after=0;
+                        hit(r.part,p[pm::play::Gesture],(d[2]&127)/127.,rate,point,&p);
+                        continue;
+                    }
                     if(offset>=phraseBase){
                         stopPhrase();a[phraseMeter]=offset-phraseBase+1;
                         phraseVelocity=d[2]/127.;followHost=playing&&bpm>0&&a[162]!=1;

@@ -26,8 +26,8 @@ int main(){
         auto color=[&](int x,int y){return display.screen[display.pixel(y)][display.pixel(x)];};
         assert(color(ui::tab(0).x+10,ui::tab(0).cy())==ui::teal);
         auto piano=w.keyboardLayout();
-        assert(!piano.limit);
-        for(int j:{0,1,6,piano.count-1}){
+        assert(piano.limit>0);
+        for(int j:{54,55,60,74}){
             auto k=piano.keys[j].rect;
             int x=size.localX(size.x()+display.pixel(k.cx()));
             int y=size.localY(size.y()+display.pixel(k.y+k.h-8));

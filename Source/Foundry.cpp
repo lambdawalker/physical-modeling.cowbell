@@ -41,13 +41,15 @@ public:
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
         char name[80],symbol[80];
+        auto& executionParam=a;
+#include "vendor/pulso/common/include/pm/play/parameter.inc"
         if(i>=Depths::end){
             char label[64],key[40];
             snprintf(label,sizeof label,"Slot %u point shape",i-Depths::end+1);
             snprintf(key,sizeof key,"point_shape_%u",i-Depths::end+1);
             a.name=label;a.symbol=key;
             a.hints=kParameterIsAutomatable|kParameterIsInteger;
-            a.ranges.min=a.ranges.def=0;a.ranges.max=2;
+            a.ranges.min=a.ranges.def=0;a.ranges.max=1;
             return;
         }
         if(i>=Depths::first){
