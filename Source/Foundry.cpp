@@ -8,11 +8,13 @@
 #include <cstring>
 START_NAMESPACE_DISTRHO
 class Foundry final : public Plugin {
+    static constexpr unsigned fxCount=pm::dsp::studio::microphone;
+    static constexpr unsigned fxStart=parameterCount;
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
     // Extra output meters are appended outside the kit/automation layout.
-    Foundry():Plugin(parameterCount,0,0){}
+    Foundry():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
     // DPF's VST3 editor forwards state messages but only persists registered
     // keys. No state slots are registered for these one-shot auditions.
     void setState(const char* key,const char* value) override {
@@ -40,6 +42,12 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
+        if(i>=fxStart){
+            auto& control=a;
+            unsigned field=i-fxStart;
+#include "vendor/pulso/common/include/pm/dsp/studio_parameter.inc"
+            return;
+        }
         char name[80],symbol[80];
         auto& executionParam=a;
 #include "vendor/pulso/common/include/pm/play/parameter.inc"
@@ -113,8 +121,12 @@ public:
             for(int j=0;j<bellCount;j++){items[j].value=bellOrder[j];items[j].label=bells[bellOrder[j]].name;}
         }
     }
-    float getParameterValue(uint32_t i) const override{return engine.getParameterValue(i);}
-    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,v);}
+    float getParameterValue(uint32_t i) const override{
+        if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
+        return engine.getParameterValue(i);}
+    void setParameterValue(uint32_t i,float v) override{
+        if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
+        engine.setParameterValue(i,v);}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         auto& pos=getTimePosition();auto& b=pos.bbt;

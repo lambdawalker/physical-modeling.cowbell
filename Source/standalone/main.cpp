@@ -136,6 +136,12 @@ int main(int argc,char** argv){
         trigger(noteForAction(wk.a,note),wk.strikes.targets[wk.bell].velocity);dirty=true;
     };
     auto write=[&](int i,float v){
+        if(i>=parameterCount){
+            int field=i-parameterCount;
+            wk.studioPanel.values.set(field,v,pm::dsp::studio::microphone);
+            SDL_LockAudioDevice(device);synth.studio.set(field,v,pm::dsp::studio::microphone);SDL_UnlockAudioDevice(device);
+            dirty=true;return;
+        }
         if(i==162&&v==2)v=1;
         v=clean(i,v);
         wk.a[i]=v;SDL_LockAudioDevice(device);synth.setParameterValue(i,v);SDL_UnlockAudioDevice(device);
@@ -155,7 +161,21 @@ int main(int argc,char** argv){
             }else if(e.type==SDL_MOUSEMOTION){
                 e.motion.x=canvas.localX(e.motion.x);e.motion.y=canvas.localY(e.motion.y);
             }
-            switch(e.type){
+            if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)wk.studioPanel.blur();
+            if(e.type==SDL_KEYDOWN&&!wk.input.active()&&wk.stripVisible()&&
+               !(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))&&
+               wk.studioPanel.key(pose,threeD,e.key.keysym.sym==SDLK_HOME,
+                    pm::ui::editorKey(e.key.keysym.sym,SDLK_KP_0,SDLK_KP_1,SDLK_KP_ENTER,SDLK_KP_PERIOD,SDLK_KP_MINUS),write)){
+                wk.pickerReady=false;dirty=true;
+            }else if((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&
+                     wk.studioPanel.mouse(wk.micStrip(),wk.stripVisible(),threeD,
+                         e.button.x,e.button.y,e.type==SDL_MOUSEBUTTONDOWN,e.button.button==SDL_BUTTON_MIDDLE,
+                         SDL_GetModState()&KMOD_SHIFT,SDL_GetModState()&KMOD_CTRL,write)){
+                if(e.type==SDL_MOUSEBUTTONDOWN)wk.input.cancel();
+                dirty=true;
+            }else if(e.type==SDL_MOUSEMOTION&&wk.studioPanel.move(pose,e.motion.x,e.motion.y,write)){
+                wk.pickerReady=false;dirty=true;
+            }else switch(e.type){
             case SDL_QUIT:running=false;break;
             case SDL_WINDOWEVENT:
                 if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();wk.keyEditor.drag=wk.pointPad.drag=-1;knob=wk.micDrag=wk.strikes.drag=-1;wk.pianoDrag=Workshop::idle;drag=false;dirty=true;}

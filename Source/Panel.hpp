@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "StrikePanel.hpp"
 #include "vendor/pulso/common/include/pm/midi/file.hpp"
 
 struct Workshop {
+    pm::ui::StudioPanel studioPanel{parameterCount,ui::stage,false,.55f,1.65f};
+    bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
+    pm::ui::MicStrip micStrip()const{
+        int i=part(bell,micId),j=base()+32,k=base()+33;
+        return {bell,i,j,k,a[i],a[j],a[k]};
+    }
+
     bool modeHover=false,rack=true,picking=false;
     static constexpr int pickerRows=(bellCount+2)/3, pickerWidth=356, pickerHeight=464/pickerRows;
     foundry::Pose group[maxSlots];
@@ -36,7 +44,7 @@ struct Workshop {
         t.point.face=side?foundry::Areas::side:bend?foundry::Areas::bend:foundry::Areas::front;
         t.preview=true;
         rack=false;
-        camera.yaw=side?1.57079633f:bend?.78539816f:0.f;camera.pitch=-.12f;camera.zoom=1.17f;
+        camera.yaw=side?1.57079633f:bend?.78539816f:0.f;camera.pitch=-.12f;camera.zoom=1.17f;camera.pan={};
         return true;
     }
     foundry::SurfaceStrike tap(foundry::Pick hit,bool muted){
@@ -344,6 +352,8 @@ struct Workshop {
         p.slide=p.lip*(!p.target.face&&mode==GlancingEdge?1.f:.005f*a[gestureId(b,slideSpeed)]);
         p.bloom=hasBloom(mode);
         p.micDistance=v[32];p.micAngle=v[33];
+        studioPanel.place(p,b,v[33],v[32],p.mic,
+            {(size.width+2*size.wall)/20,size.length/20,(size.depth+2*size.wall)/20},1/9.5,1);
         p.heat=unsigned(v[39]);p.hand=v[30];p.wear=v[26];p.scuff=v[22];
         auto ratios=profileRatios(b);
         p.pitchRatio=ratios[0];p.decayRatio=ratios[1];
@@ -740,8 +750,8 @@ struct Workshop {
                      slot+1,point.face==foundry::Areas::front?"FRONT":
                             point.face==foundry::Areas::bend?"BEND":"SIDE",point.x,point.y);
             g.text(28,543,info,aiming?teal:amber,mono);
-            g.text(274,543,"Drag to rotate  /  Right-click to mute",sand);
-        }else g.text(28,543,threeD?"Click to strike  /  Drag to rotate  /  Scroll to zoom  /  Right-click to mute":"Click to play  /  Right-click to mute",sand);
+            g.text(274,543,"MMB orbit  /  Shift + MMB pan  /  Wheel zoom",sand);
+        }else g.text(28,543,threeD?"MMB orbit  /  Shift + MMB pan  /  Ctrl + MMB or wheel zoom":"Click to play  /  Right-click to mute",sand);
         char status[24];
         snprintf(status,sizeof status,"BELL %d %s",bell+1,a[base()+35]?"MUTED":"ACTIVE");
         g.right(632,543,status,a[base()+35]?amber:teal);
@@ -772,7 +782,11 @@ struct Workshop {
             playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var),teal);
         }
     }
-    void draw(ui::Painter& g,foundry::Pose& pose,bool active,bool threeD){
+    void draw(ui::Painter& g,foundry::Pose& camera,bool activeNote,bool modelView){
+        drawContent(g,camera,activeNote,modelView);
+        if(stripVisible())studioPanel.paint(g,micStrip());
+    }
+    void drawContent(ui::Painter& g,foundry::Pose& pose,bool active,bool threeD){
         using namespace ui;
         header(g);
         piano(g);

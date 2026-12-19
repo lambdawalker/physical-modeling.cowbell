@@ -132,7 +132,11 @@ struct Mesh : ShellMesh {
             for(int b=0;b<camera.count&&b<13;b++)shells[b]=copy(camera.group[b]);
             base.group=shells;
         }else base=copy(camera);
+        // Keep local projection coordinates until the stick and hit rings
+        // have been rebuilt. Picking needs its offset immediately.
+        base.pan={};
         ShellMesh::build(base);
+        if(picking)camera.pan.apply(triangles);
         overlay=triangles.size();marks=0;
         if(rack&&(camera.count<1||camera.count>13))return;
         // Art's inside front is a single flat quad. A deeply dented outer
@@ -253,6 +257,7 @@ struct Mesh : ShellMesh {
             if((!rack||b==camera.selected)&&p.preview.face&&p.preview!=p.target)
                 mark(p,b,p.preview,true);
         }
+        camera.pan.apply(triangles);
     }
 };
 
