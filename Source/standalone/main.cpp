@@ -123,7 +123,7 @@ int main(int argc,char** argv){
         if(note<0)return;
         if(note>=phraseBase){trigger(noteForAction(wk.a,note),115);return;}
         wk.bell=note/5;wk.clampSelection();active=-1;
-        trigger(noteForAction(wk.a,note),note%5==1?82:112);dirty=true;
+        trigger(noteForAction(wk.a,note),wk.strikes.targets[wk.bell].velocity);dirty=true;
     };
     auto write=[&](int i,float v){
         if(i==162&&v==2)v=1;
@@ -187,7 +187,7 @@ int main(int argc,char** argv){
                 else if(ui::model.contains(x,y)){threeD=!threeD;dirty=true;drag=false;}
                 else if(!threeD&&ui::stage.contains(x,y)){
                     int pad=wk.flatPad(x,y,e.button.button==3);
-                    if(pad>=0){trigger(noteForAction(wk.a,5*wk.bell+pad),112);dirty=true;}
+                    if(pad>=0){trigger(noteForAction(wk.a,5*wk.bell+pad),wk.strikes.targets[wk.bell].velocity);dirty=true;}
                 }
                 else if(wk.beginPianoDrag(x,y))dirty=true;
                 else if(int note=wk.pressPiano(x,y,write);note>=0)playKey(note);

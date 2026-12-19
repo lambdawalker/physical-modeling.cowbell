@@ -1,3 +1,4 @@
+#include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
 // Panel.hpp is included inside DPF below. Declare the shared pm namespaces globally.
@@ -102,6 +103,10 @@ class Editor final : public UI {
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
+        if(i>=Depths::first){
+            if(i<parameterCount){wk.a[i]=v;dirty=true;repaint();}
+            return;
+        }
         if(i>=total){
             if(i<total+maxSlots){
                 wk.contacts[i-total]=Contact::unpack(unsigned(std::lround(v)));
@@ -158,7 +163,7 @@ class Editor final : public UI {
         start=Clock::now();dirty=true;repaint();
     }
     void play(int index){
-        int velocity=index==1?82:112;
+        int velocity=wk.strikes.targets[wk.bell].velocity;
         wk.announce(wk.bell*5+index);
         sendNote(0,noteForAction(wk.a,5*wk.bell+index),velocity);
         sendNote(0,noteForAction(wk.a,5*wk.bell+index),0);

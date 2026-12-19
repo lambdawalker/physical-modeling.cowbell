@@ -14,7 +14,6 @@ using namespace pm::ui::theme;
 using pm::ui::profile;
 using pm::ui::profileName;
 using pm::ui::playDial;
-using pm::ui::variationSwitch;
 using pm::ui::rowDial;
 using pm::ui::stepDial;
 using Painter=pm::ui::theme::Brush;
@@ -30,11 +29,10 @@ constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
 using pm::ui::Piano;
 constexpr Rect strikePanel{16,638,260,146};
-constexpr Rect frontView{28,650,54,29},bendView{87,650,54,29},sideView{146,650,50,29},
-               strikeButton{201,650,63,29};
-constexpr pm::ui::Dial strikeDial(int i){
-    int x=65+80*i;
-    return {{x-24,706,48,48},{x-35,754,70,23},{}};
+constexpr Rect frontView{28,644,54,26},bendView{87,644,54,26},sideView{146,644,50,26},
+               strikeButton{201,644,63,26};
+constexpr pm::ui::Dial strikeDial(int i,bool depth=false){
+    return i==2?pm::ui::auditionDial(depth):pm::ui::dockDial(i+1,depth);
 }
 constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
 constexpr Rect side{660,108,444,464},sideAction{956,73,148,26};

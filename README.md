@@ -14,7 +14,9 @@ The top bar shows the full preset name and an abbreviation on each numbered slot
 
 Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+Drag the amber center up or down to change a value. Drag the teal outer ring to change its variation, or click either number to type. At 0% the ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35 to 85. The engine picks a new value for each strike or movement and leaves the knob at its base setting.
+
+The panel left of the piano contains Gesture, X, Y and Grip. Choose a face and press Strike to play the target. Set audition velocity and decay on Play. Edit sequenced velocity and timing on Steps.
 
 ## Install
 
@@ -102,7 +104,7 @@ A note selects a bell and an open or muted stroke. With XY active, you place the
 
 ### Try it with the mouse
 
-Choose **Front**, **Bend** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Velocity** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
+Choose **Front**, **Bend** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Grip** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
 
 You can also click the shell directly. The area under the crosshair turns teal. The amber ring marks the last XY hit and the knobs remember the point for a repeat. Each bell has its own audition settings for this editor session. These controls leave incoming MIDI, host automation and saved kits alone. **Classic position** and its variation apply to keyboard and classic MIDI strokes.
 

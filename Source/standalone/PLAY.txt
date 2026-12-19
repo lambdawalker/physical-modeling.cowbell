@@ -11,11 +11,15 @@ CC badge, type a controller number from 0 to 119 and press Enter. Press
 Delete while editing a badge to clear its override and restore any available
 factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a
-change of up to a quarter of the full range in either direction. On a 0-100
-scale, 60 can become 35-85 and 95 can become 70-100. At 0% the value stays
-fixed. At 100% the whole range is available. The small switch bypasses and
-restores the depth.
+The panel left of the piano contains Gesture, X, Y and Grip. Choose a face
+and press Strike to play the target. Set audition velocity and decay on
+Play. Edit sequenced velocity and timing on Steps.
+
+Drag the amber center up or down to change a value. Drag the teal outer
+ring to change its variation, or click either number to type. At 0% the
+ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35
+to 85. The engine picks a new value for each strike or movement and leaves
+the knob at its base setting.
 
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
@@ -37,11 +41,7 @@ Resize the window by dragging its border. Vibration switches shell motion on
 or off independently of the 3D view and the audio.
 The amber ring marks contact. Vibration also controls the traveling ripples.
 
-On Play, adjust the amber knobs to set the sound. The teal knobs set how much
-each value varies from strike to strike. Click the switch beside a teal knob to
-set it to zero. Click again to recall the amount you switched off for this bell,
-or start at 35% if you haven't used the switch yet. Reloading a kit or closing
-the editor clears this memory. Kits save the current knob values.
+On Play the rings save their current amounts with the kit.
 Grip shortens the ring.
 Mallet angle changes the direction and duration of contact.
 
