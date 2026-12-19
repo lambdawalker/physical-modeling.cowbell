@@ -12,7 +12,7 @@ class Foundry final : public Plugin {
     pm::midi::EventOrder<MidiEvent> midi;
 public:
     // Extra output meters are appended outside the kit/automation layout.
-    Foundry():Plugin(total+maxSlots,0,0){}
+    Foundry():Plugin(parameterCount,0,0){}
     // DPF's VST3 editor forwards state messages but only persists registered
     // keys. No state slots are registered for these one-shot auditions.
     void setState(const char* key,const char* value) override {
@@ -41,6 +41,29 @@ public:
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
         char name[80],symbol[80];
+        auto& executionParam=a;
+#include "vendor/pulso/common/include/pm/play/parameter.inc"
+        if(i>=Depths::end){
+            char label[64],key[40];
+            snprintf(label,sizeof label,"Slot %u point shape",i-Depths::end+1);
+            snprintf(key,sizeof key,"point_shape_%u",i-Depths::end+1);
+            a.name=label;a.symbol=key;
+            a.hints=kParameterIsAutomatable|kParameterIsInteger;
+            a.ranges.min=a.ranges.def=0;a.ranges.max=1;
+            return;
+        }
+        if(i>=Depths::first){
+            char label[96],key[64];
+            bool mapping=Depths::mapping(i);
+            int b=Depths::part(i),field=Depths::source(i);
+            snprintf(label,sizeof label,"Slot %d %s variation%s",b+1,depthName(field),mapping?" CC":"");
+            snprintf(key,sizeof key,"depth_%d_%d%s",b+1,field,mapping?"_cc":"");
+            a.name=label;a.symbol=key;a.unit=mapping?"":"%";
+            a.hints=kParameterIsAutomatable;
+            if(mapping)a.hints|=kParameterIsInteger|kParameterIsHidden;
+            a.ranges.min=a.ranges.def=0;a.ranges.max=mapping?120:100;
+            return;
+        }
         if(i>=total){
             snprintf(name,sizeof name,"Bell %u contact",i-total+1);
             snprintf(symbol,sizeof symbol,"contact_%u",i-total+1);

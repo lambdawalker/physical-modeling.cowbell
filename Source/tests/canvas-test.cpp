@@ -26,8 +26,8 @@ int main(){
         auto color=[&](int x,int y){return display.screen[display.pixel(y)][display.pixel(x)];};
         assert(color(ui::tab(0).x+10,ui::tab(0).cy())==ui::teal);
         auto piano=w.keyboardLayout();
-        assert(!piano.limit);
-        for(int j:{0,1,6,piano.count-1}){
+        assert(piano.limit>0);
+        for(int j:{54,55,60,74}){
             auto k=piano.keys[j].rect;
             int x=size.localX(size.x()+display.pixel(k.cx()));
             int y=size.localY(size.y()+display.pixel(k.y+k.h-8));
@@ -55,7 +55,7 @@ int main(){
     for(auto button:{ui::frontView,ui::bendView,ui::sideView}){
         auto f=button.x==ui::frontView.x?Areas::front:button.x==ui::bendView.x?Areas::bend:Areas::side;
         assert(w.stageControl(p,button.cx(),button.cy())&&!w.rack);
-        auto knob=ui::strikeDial(2).knob;
+        auto knob=pm::ui::auditionDial().knob;
         assert(w.stageControl(p,knob.cx(),knob.cy()));
         assert(w.strikes.move(knob.cy()-160)&&w.strikes.targets[0].velocity==127);
         w.strikes.drag=-1;

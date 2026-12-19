@@ -1,3 +1,4 @@
+#include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
 // Panel.hpp is included inside DPF below. Declare the shared pm namespaces globally.
@@ -102,6 +103,10 @@ class Editor final : public UI {
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
+        if(i>=Depths::first){
+            if(i<parameterCount){wk.a[i]=i>=Executions::first?Executions::clean(i,v):v;dirty=true;repaint();}
+            return;
+        }
         if(i>=total){
             if(i<total+maxSlots){
                 wk.contacts[i-total]=Contact::unpack(unsigned(std::lround(v)));
@@ -158,13 +163,23 @@ class Editor final : public UI {
         start=Clock::now();dirty=true;repaint();
     }
     void play(int index){
-        int velocity=index==1?82:112;
+        int velocity=wk.strikes.targets[wk.bell].velocity;
         wk.announce(wk.bell*5+index);
         sendNote(0,noteForAction(wk.a,5*wk.bell+index),velocity);
         sendNote(0,noteForAction(wk.a,5*wk.bell+index),0);
         animate(index,velocity);
     }
     void playKey(int note){
+        if(note<0)return;
+        int midiKey=note>=128?note-128:noteForAction(wk.a,note);
+        auto route=wk.book().route(midiKey);
+        if(route.silent())return;
+        if(route.assigned()){
+            wk.bell=route.part;wk.rackSlots.reveal(wk.bell);
+            int velocity=wk.strikes.targets[wk.bell].velocity;
+            values=wk.values();sendNote(0,midiKey,velocity);sendNote(0,midiKey,0);
+            dirty=true;return;
+        }
         if(note>=phraseBase){
             int midi=noteForAction(wk.a,note);sendNote(0,midi,115);sendNote(0,midi,0);return;
         }
@@ -182,7 +197,7 @@ class Editor final : public UI {
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
-        knob=wk.micDrag=wk.strikes.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        knob=wk.micDrag=wk.strikes.drag=-1;wk.keyEditor.drag=wk.pointPad.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
@@ -248,6 +263,7 @@ class Editor final : public UI {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         auto write=[&](int i,float v){commit(i,v);};
         if(!e.press){
+            wk.keyEditor.drag=wk.pointPad.drag=-1;
             if(wk.strikes.drag>=0){wk.strikes.drag=-1;return true;}
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
@@ -308,6 +324,11 @@ class Editor final : public UI {
     }
     bool onMotion(const MotionEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.keyEditor.move(x,y,wk.book(),[&](int i,float v){commit(i,v);})){dirty=true;repaint();return true;}
+        if(wk.pointPad.drag>=0){
+            wk.editPoint(x,y,false,false,[&](int i,float v){commit(i,v);});
+            dirty=true;repaint();return true;
+        }
         if(wk.micDrag>=0){
             for(int j:{32,33}){
                 int i=baseFor(wk.micDrag)+j;wk.a[i]=clean(i,wk.a[i]+(j==32?y-downY:x-downX)*.55f);

@@ -28,7 +28,7 @@ struct Workshop {
         if(picking)return false;
         pointer={};
         input.cancel();
-        if(strikes.press(bell,x,y,input))return true;
+        if(strikes.press(bell,x,y,input,!page&&!compact&&!pointPad.open))return true;
         if(ui::focus.contains(x,y)&&!rack)camera.resetView();
         bool side=ui::sideView.contains(x,y),bend=ui::bendView.contains(x,y);
         if(!side&&!bend&&!ui::frontView.contains(x,y))return false;
@@ -49,7 +49,9 @@ struct Workshop {
     static constexpr const char* letters="QWERTYUIOPASDFGHJKLZXCVBNM";
     static constexpr const char* strokes[]={"Open mouth","Muted body","Open body","Muted mouth","Choke"};
     static constexpr const char* instruments[]={"Bell 1","Bell 2","Bell 3","Bell 4","Bell 5","Bell 6","Bell 7","Bell 8","Bell 9","Bell 10","Bell 11","Bell 12","Bell 13"};
-    int pianoOffset=0,grabX=0,grabY=0,grabOffset=0;
+    pm::ui::KeyEditor keyEditor;
+    pm::play::Book book()const{return Executions::book(a,slots(a));}
+    int pianoOffset=pm::ui::Piano::home(54),grabX=0,grabY=0,grabOffset=0;
     enum PianoDrag {idle,pressed,panning,scrollbar} pianoDrag=idle;
     pm::ui::RackPiano keyboardLayout()const{
         return {54,phraseBase,slots(a),5,pianoOffset,keyHeight};
@@ -57,8 +59,8 @@ struct Workshop {
     pm::ui::Slots rackSlots=ui::strip;
     void revealBell(){
         rackSlots.reveal(bell);
-        int first=6+5*bell;
-        pianoOffset=bell?keyboardLayout().reveal(first,first+4):0;
+        int first=60+5*bell;
+        pianoOffset=bell?keyboardLayout().reveal(first,first+4):pm::ui::Piano::home(54);
     }
     int bank()const{return bell/4*4;}
     void clampSelection(){
@@ -104,22 +106,52 @@ struct Workshop {
         }else if(mode&&lastKey%5!=4)name=gestureNames[mode];
         g.text(ui::caption.x+90,ui::caption.y+21,name,ui::paper,ui::bold);
     }
+    pm::ui::PointPad pointPad;
+    pm::ui::PointPad::Data pointData(int d)const{
+        auto axis=[&](int j){
+            int v=Depths::id(TargetX+j,d);
+            return pm::ui::PointPad::Axis{StrikePanel::firstEntry+j,v,float(strikes.targets[d].value(j)),a[v],102+j,controller(v)};
+        };
+        return {d,shapeId(d),int(a[shapeId(d)]),axis(0),axis(1)};
+    }
+    template<class Write>bool editPoint(int x,int y,bool start,bool right,Write write){
+        int d=start?bell:pointPad.part;
+        auto update=[&](int i,float v){
+            if(i<Depths::first)strikes.targets[d].set(i-StrikePanel::firstEntry,v);
+            else write(i,v);
+        };
+        if(!start)return pointPad.move(x,y,pointData(d),update);
+        if(!pointPad.down(x,y,right,pointData(d),input,update))return false;
+        strikes.editingBell=d;
+        return true;
+    }
+    void surfaceGesture(ui::Painter& g)const{
+        int id=gestureId(bell);
+        g.center(pm::ui::dockLabel(3),"Grip",ui::paper);
+        pm::ui::dockDial(3).paint(g,input,base()+8,a[base()+8],0,100,{"%"});
+        pm::ui::dockDial(3,true).paint(g,input,base()+14,a[base()+14],0,100,{"%"});
+        g.center(pm::ui::dockLabel(0),"Gesture",ui::paper);
+        pm::ui::dockChoice().paint(g,input,id,a[id],0,6,{},controller(id));
+    }
     void piano(ui::Painter& g)const{
         using namespace ui;
-        strikes.paint(g,bell,input);
+        strikes.paint(g,bell);
+        pointPad.paint(g,input,pointData(bell));
+        surfaceGesture(g);
         auto now=Time::now();
         auto layout=keyboardLayout();
         layout.paint(g,[&](int j)->pm::ui::PianoLabel{
             constexpr const char* codes[]={"O","MB","B","M","X"};
             int n=layout.action(j);
+            if(n<0)return {j,0,nullptr,false,true};
             bool phrase=n>=phraseBase,unused=!phrase&&n>=slots(a)*5;
             bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:
                             std::chrono::duration<float>(now-played[n]).count()<.19f;
             int index=phrase?20+n-phraseBase:n-bank()*5;
             char key=unused?'+':phrase||(index>=0&&index<20)?letters[index]:0;
             return {noteForAction(a,n),key,phrase||unused?nullptr:codes[n%5],
-                    phrase,unused,lit,!phrase&&n/5==bell};
-        });
+                    phrase,unused,lit,!phrase&&n/5==bell,phrase?-1:n/5};
+        },book(),keyEditor.note,bell);
     }
     void strike(int b,unsigned code){
         if(recording&&code)take.push_back({std::chrono::duration<double,std::milli>(Time::now()-takeStart).count(),5*b+int((code>>7)&7),int(code&127),contacts[b]});
@@ -160,7 +192,7 @@ struct Workshop {
 #include "Performance.hpp"
     int bell=0,page=0,slot=1,view=1;
     const char* message="Shared files in ~/.foundry";
-    float a[total]{};
+    float a[parameterCount]{};
     Workshop(){for(int i=0;i<total;i++)a[i]=spec(i).start;}
     int base()const{return baseFor(bell);}
     float* values(){return a+base();}
@@ -173,7 +205,7 @@ struct Workshop {
         if(page>=14){
             const int extraRows[][7]={
                 {base()+8,gestureId(bell,openingMs),gestureId(bell,openingDelay),gestureId(bell,endGrip),
-                    gestureId(bell,openingCurve),gestureId(bell,handArea),gestureId(bell,openingVar)},
+                    gestureId(bell,openingCurve),gestureId(bell,handArea),part(bell,releaseId)},
                 {gestureId(bell,edgeDepth),gestureId(bell,lipRadius),gestureId(bell,stickZone),base()+9,
                     gestureId(bell,slideSpeed),gestureId(bell,lipStiffness),gestureId(bell,lipWear)},
                 {base()+30,part(bell,flexId),base()+21,part(bell,frictionId),gestureId(bell,pairSensitivity),
@@ -186,6 +218,7 @@ struct Workshop {
     pm::ui::Entry input;
     pm::ui::Turn turn;
     int controller(int i)const{
+        if(Depths::depth(i))return int(a[Depths::map(i)])-1;
         int cc=-1;
         for(auto m:performanceCCs)if(i==base()+m.field)cc=m.number;
         if(i>=gestureStart&&a[gestureId(bell,gestureCCs)]){
@@ -198,14 +231,20 @@ struct Workshop {
             if(learnTarget(code)==i)return code%128;
             if(code%128==cc)cc=-1;
         }
-        return cc;
+        return cc>=0&&Depths::find(a,cc)>=0?-1:cc;
     }
     template<class Write>void assign(int i,int cc,Write write){
-        pm::ui::assignCC(a,mapStart,cpuMeter,nextMap,i,learnKey(i),cc,learnTarget,write);
+        Depths::clear(a,cc,write);
+        if(Depths::depth(i)){
+            for(int j=mapStart;j<cpuMeter;++j)if(a[j]&&int(a[j])%128==cc)write(j,0);
+            write(Depths::map(i),cc+1);
+        }else pm::ui::assignCC(a,mapStart,cpuMeter,nextMap,i,learnKey(i),cc,learnTarget,write);
         learn=-1;message=cc<0?"Controller reset":"Controller assigned";
     }
     template<class Write>void type(unsigned key,Write write){
+        if(keyEditor.type(key,input,book(),write))return;
         input.key(key,[&](int i,float v){
+            if(Depths::depth(i)){write(i,clean(i,v));return;}
             if(i>=StrikePanel::firstEntry)
                 strikes.targets[strikes.editingBell].set(i-StrikePanel::firstEntry,v);
             else if(i<total)write(i,clean(i,v));
@@ -214,6 +253,13 @@ struct Workshop {
     }
     int at(int x,int y)const{
         if(picking)return -1;
+        if(!compact&&!page&&pm::ui::auditionDial(true).contains(x,y))return Depths::id(Velocity,bell);
+        if(ui::strikePanel.contains(x,y)){
+            if(pm::ui::dockChoice().contains(x,y))return gestureId(bell);
+            if(pm::ui::dockDial(3).contains(x,y))return base()+8;
+            if(pm::ui::dockDial(3,true).contains(x,y))return base()+14;
+            return -1;
+        }
         if(compact||page==13||page==6||!ui::side.contains(x,y))return -1;
         if(page==12){
             if(ui::stepDial(ui::velocity).contains(x,y))return total;
@@ -222,10 +268,13 @@ struct Workshop {
         }
         for(int j=0;j<7;++j){
             if(page){
-                if(ui::row(j).contains(x,y))return id(j);
+                if(ui::row(j).contains(x,y)){
+                    int i=id(j),v=variationFor(bell,i);
+                    return v>=0&&pm::ui::pairedRow(ui::row(j),true).contains(x,y)?v:i;
+                }
             }else{
                 if(ui::playDial(j).contains(x,y))return base()+rows[j];
-                if(ui::playDial(j,true).contains(x,y)||ui::variationSwitch(j).contains(x,y))
+                if(ui::playDial(j,true).contains(x,y))
                     return base()+variations[j];
             }
         }
@@ -240,7 +289,7 @@ struct Workshop {
         return h.pack();
     }
     int beginTurn(int i,int y){
-        if(i>=total){
+        if(i>=total&&i<Depths::first){
             stepTarget=grid(cell);stepField=i-total;
             auto h=Stroke::decode(int(a[stepTarget]));
             turn={y,float(stepField?h.ms:h.velocity)};
@@ -313,8 +362,9 @@ struct Workshop {
     template<class Write>void library(int row,Write write){
         if(row==0){slot=slot%8+1;return;}
         if(row==5||row==6){
-            clearRecall();
+            clearBloom();
             for(int i=0;i<total;i++)if(!meter(i))write(i,spec(i).start);
+            for(int i=Depths::first;i<parameterCount;++i)write(i,0);
             if(row==5){
                 bell=0;
                 write(6,1);write(160,4);write(163,24);write(171,-5);
@@ -345,21 +395,25 @@ struct Workshop {
         if(!f){message=save?"Cannot save slot":"File missing or unreadable";return;}
         int start=fit?cal:0;
         if(save){
-            fprintf(f,"340\n");
+            fprintf(f,"343\n");
             for(int i=0;i<total;i++)fprintf(f,"%.9g\n",meter(i)?0.:a[i]);
+            for(int i=Depths::first;i<parameterCount;++i)fprintf(f,"%.9g\n",a[i]);
             message=fclose(f)?"Save failed":"Kit saved";return;
         }
-        float data[total];int version=0;
-        bool ok=fscanf(f,"%d",&version)==1&&(fit?version==221:version==220||version==222||version==223||version==300||version==310||version==340);
-        int end=version==340?total:version==310?extraBands:version==300?cpuMeter:version>=222?phraseMeter:legacyMap;
+        float data[parameterCount]{};int version=0;
+        bool ok=fscanf(f,"%d",&version)==1&&(fit?version==221:version==220||version==222||version==223||version==300||version==310||version==340||version==341||version==342||version==343);
+        int end=version>=340?total:version==310?extraBands:version==300?cpuMeter:version>=222?phraseMeter:legacyMap;
         for(int i=start;ok&&i<end;i++){
             auto k=spec(i);
             ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]>=k.low&&data[i]<=k.high;
         }
+        if(version==341||version==342||version==343)for(int i=Depths::first;ok&&i<(version==341?Depths::end:version==342?Executions::first:parameterCount);++i)
+            ok=fscanf(f,"%f",data+i)==1&&std::isfinite(data[i])&&data[i]==clean(i,data[i]);
         fclose(f);
         if(!ok){message="Invalid file";return;}
         for(int i=start;i<end;i++)if(!meter(i))write(i,data[i]);
-        if(!fit)clearRecall();
+        if(!fit)for(int i=Depths::first;i<parameterCount;++i)write(i,data[i]);
+        if(!fit)clearBloom();
         if(!fit&&version<300)for(int i=extension;i<cpuMeter;i++)write(i,spec(i).start);
         if(!fit&&version<340)for(int i=gestureStart;i<total;i++)write(i,spec(i).start);
         if(!fit&&version<310)for(int i=slotsId;i<extraBands;i++)if(!meter(i))write(i,spec(i).start);
@@ -378,7 +432,12 @@ struct Workshop {
         return -1;
     }
     template<class Write>int pressPiano(int x,int y,Write write){
+        int note=keyboardLayout().indexAt(x,y);
         int n=pianoAt(x,y);
+        if(n>=0)note=noteForAction(a,n);
+        auto r=book().route(note);
+        if(r.silent())return -1;
+        if(r.assigned())return 128+note;
         if(n>=slots(a)*5&&n<phraseBase)write(slotsId,n/5+1);
         return n;
     }
@@ -420,20 +479,42 @@ struct Workshop {
         pianoOffset=layout.wheel(steps);
         return true;
     }
-    // A switch writes the existing automatable amount. Only its recall
-    // value is local to this editor, independent for each bell and row.
-    float recall[maxSlots][7]{};
     int beforeBloom[maxSlots]{};
-    void clearRecall(){
-        for(auto& bank:recall)std::fill_n(bank,7,0.f);
+    void clearBloom(){
         std::fill_n(beforeBloom,maxSlots,0);
     }
     template<class Write>bool click(int x,int y,bool threeD,Write write,bool reverse=false){
         input.cancel();
+        if(!picking){
+            auto piano=keyboardLayout();
+            if(int key=piano.configAt(x,y);key>=0){
+                auto action=piano.action(key);
+                keyEditor.choose(action<0?key:noteForAction(a,action),action>=0&&action<5*slots(a)?action/5:bell);
+                pointPad.open=false;return true;
+            }
+            if(keyEditor.down(x,y,reverse,input,book(),write))return true;
+        }
         if(picking){
             picking=false;
             for(int i=0;i<bellCount;i++)if(choice(i).contains(x,y))write(base()+6,bellOrder[i]);
             return true;
+        }
+        if(editPoint(x,y,true,reverse,write))return true;
+        if(!page&&!compact){
+            int id=Depths::id(Velocity,bell);
+            auto outer=pm::ui::auditionDial(true);
+            if(outer.contains(x,y)){
+                if(learn==-2){learn=id;message="Move a MIDI controller";return true;}
+                return outer.start(input,id,x,y,{"%"});
+            }
+        }
+        if(ui::strikePanel.contains(x,y)){
+            int i=at(x,y);
+            if(i>=0){
+                if(learn==-2){learn=i;message="Move a MIDI controller";return true;}
+                if(i==gestureId(bell))return pm::ui::dockChoice().start(input,i,x,y);
+                if(i==base()+8||i==base()+14)return pm::ui::dockDial(3,i==base()+14).start(input,i,x,y,{"%"});
+            }
         }
         for(int j=0;j<3;j++)if(ui::gestureTab(j).contains(x,y)){
             compact=false;page=page==14+j?0:14+j;return true;
@@ -489,11 +570,11 @@ struct Workshop {
             return false;
         }
         for(int j=0;j<8;j++)if(ui::tab(j).contains(x,y)){
-            bool more=page>=7&&page<14;page=j==7?(more?0:7):j+(more?7:0);return true;
+            pointPad.open=false;bool more=page>=7&&page<14;page=j==7?(more?0:7):j+(more?7:0);return true;
         }
         if(page==12){
             int i=at(x,y);
-            if(i>=total){
+            if(i>=total&&i<Depths::first){
                 stepTarget=grid(cell);
                 auto dial=ui::stepDial(i==total?ui::velocity:ui::timing);
                 return dial.start(input,i,x,y);
@@ -515,12 +596,6 @@ struct Workshop {
         if(learn==-2&&!meter(i)){learn=i;message="Move a MIDI controller";return true;}
         if(!page){
             for(int j=0;j<7;++j){
-                if(ui::variationSwitch(j).contains(x,y)){
-                    auto& saved=recall[bell][j];
-                    if(a[i]>0){saved=a[i];write(i,0);}
-                    else write(i,saved>0?saved:35.f);
-                    return true;
-                }
                 auto dial=ui::playDial(j,i==base()+variations[j]);
                 if(dial.contains(x,y))return dial.start(input,i,x,y,units(i));
             }
@@ -528,7 +603,8 @@ struct Workshop {
         for(int j=0;j<7;++j)if(ui::row(j).contains(x,y)){
             auto r=ui::row(j);
             if(!discrete(i)){
-                auto dial=ui::rowDial(r);
+                int v=variationFor(bell,id(j));
+                auto dial=v>=0?pm::ui::pairedRow(r,i==v):ui::rowDial(r);
                 return !dial.contains(x,y)||dial.start(input,i,x,y,units(i));
             }
             if(ui::choiceCC(j).contains(x,y)){
@@ -676,11 +752,15 @@ struct Workshop {
         snprintf(s,sizeof s,"Play    /    BELL %d    /    CH %d",bell+1,bell+1);
         g.text(665,99,s,sand,bold);
         g.frame({660,120,444,452},surface,11);
-        pm::ui::playGrid(g,input,learn!=-1?"MIDI Learn active":nullptr);
+        pm::ui::playGrid(g,input,nullptr,true);
+        pm::ui::pairTitle(g,7,"Velocity");
+        int depth=Depths::id(Velocity,bell);
+        pm::ui::auditionDial(true).paint(g,input,depth,a[depth],0,100,{"%"},controller(depth));
+        pm::ui::auditionDial().paint(g,input,StrikePanel::firstEntry+2,strikes.targets[bell].velocity,1,127,{});
         for(int j=0;j<7;++j){
             int f=rows[j],i=base()+f,var=base()+variations[j];
             auto k=spec(i);
-            pm::ui::pairTitle(g,j,f==3?"Classic position":k.name,a[var]>0);
+            pm::ui::pairTitle(g,j,f==3?"Classic position":k.name);
             double contact=-1;
             if(active&&a[var]>0&&!(f==3&&pose.target.face)){
                 float actual=f==0?pose.hz:f==1?pose.decay:f==2?pose.hardness*100:
@@ -718,6 +798,8 @@ struct Workshop {
             return;
         }
         toolbar(g,pose,threeD);
+        if(keyEditor.open()){keyEditor.paint(g,input,book());return;}
+        if(pointPad.open){pointPad.paint(g,input,pointData(bell),true);return;}
         if(!page&&!compact){playPanel(g,pose,active);return;}
         g.frame(side,surface,12);
         if(compact){
@@ -786,8 +868,10 @@ struct Workshop {
             auto hint=context(i);
             g.text(672,y+(hint?0:10),name,paper,bold);
             if(hint)g.text(672,y+19,hint,sand);
-            rowDial(row(j)).paint(g,input,i,v,k.low,k.high,units(i),controller(i),
-                                  i==gestureId(bell,openingVar)?teal:amber);
+            int var=variationFor(bell,i);
+            auto dial=var>=0?pm::ui::pairedRow(row(j),false):rowDial(row(j));
+            dial.paint(g,input,i,v,k.low,k.high,units(i),controller(i));
+            if(var>=0)pm::ui::pairedRow(row(j),true).paint(g,input,var,a[var],0,100,{"%"},controller(var));
         }
     }
 };

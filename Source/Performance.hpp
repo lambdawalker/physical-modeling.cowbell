@@ -10,6 +10,10 @@ template<class Write>void receive(int packed,Write write){
     int cc=(packed/128)%128;
     if(cc>=120)return;
     if(learn>=0)assign(learn,cc,write);
+    if(int target=Depths::find(a,cc);target>=0){
+        write(target,(packed%128)*100.f/127.f);
+        return;
+    }
     for(int i=mapStart;i<cpuMeter;i++){
         int j=learnTarget(int(a[i]));
         if(j>=0&&int(a[i])%128==cc){
@@ -82,6 +86,7 @@ template<class Write>bool studioClick(int x,int y,Write write){
             learn=learn==-1?-2:-1;message=learn==-2?"Touch a control, then move a CC":"Learn cancelled";
         }else if(systemRow(1).contains(x,y)){
             for(int i=mapStart;i<cpuMeter;i++)write(i,0);
+            for(int i=Depths::route;i<Depths::end;++i)write(i,0);
             learn=-1;message="Mappings cleared";
         }else if(systemRow(2).contains(x,y))exploded=!exploded;
         else if(systemRow(3).contains(x,y))keyHeight=keyHeight==keys.h?98:keyHeight==98?80:keys.h;

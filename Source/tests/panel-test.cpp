@@ -17,8 +17,8 @@ static void checkPiano(){
         w.keyHeight=height;
         w.pianoOffset=0;
         auto layout=w.keyboardLayout();
-        assert(layout.keys[6].rect.w==25&&layout.keys[7].rect.w==16);
-        assert((layout.limit>0)==(count>=9));
+        assert(layout.keys[0].rect.w>=25&&layout.keys[1].rect.w==20);
+        assert(layout.limit>0);
         assert(!w.beginPianoDrag(64,710));
         assert(w.pressPiano(ui::strikeButton.cx(),ui::strikeButton.cy(),write)==-1);
         for(int j=0;j<layout.count;j++){
@@ -27,7 +27,7 @@ static void checkPiano(){
             w.pianoOffset=std::clamp(k.rect.cx()-ui::keys.cx(),0,layout.limit);
             int x=k.rect.cx()-w.pianoOffset,n=layout.action(j);
             assert(w.pianoAt(x,y)==n);
-            if(n<count*5||n>=phraseBase){
+            if(n>=0&&(n<count*5||n>=phraseBase)){
                 assert(midiAction(w.a,noteForAction(w.a,n))==n);
                 if(w.beginPianoDrag(x,y))assert(w.endPianoDrag(x+1,y,write)==n);
             }
@@ -39,20 +39,21 @@ static void checkPiano(){
             // Begin on the far right (including unassigned keys), then
             // return from a phrase key without sounding either endpoint.
             assert(w.beginPianoDrag(1088,666));
-            assert(w.movePiano(1700)&&w.pianoOffset==0);
-            assert(w.endPianoDrag(1700,666,write)==-1);
+            assert(w.movePiano(2800)&&w.pianoOffset==0);
+            assert(w.endPianoDrag(2800,666,write)==-1);
             assert(w.beginPianoDrag(305,666));
-            assert(w.endPianoDrag(-200,666,write)==-1);
+            assert(w.endPianoDrag(-1800,666,write)==-1);
             assert(w.pianoOffset==layout.limit&&slots(w.a)==count);
             auto thumb=w.keyboardLayout().thumb();
             assert(w.beginPianoDrag(thumb.cx(),thumb.cy()));
             assert(w.endPianoDrag(0,thumb.cy(),write)==-1&&w.pianoOffset==0);
-            assert(w.scrollPiano(600,700,-10)&&w.pianoOffset==layout.limit);
+            assert(w.scrollPiano(600,700,-30)&&w.pianoOffset==layout.limit);
         }else{
             assert(!w.beginPianoDrag(600,700)&&!w.scrollPiano(600,700,1));
         }
         if(count<maxSlots){
-            auto r=w.keyboardLayout().keys[6+count*5].rect;
+            w.pianoOffset=w.keyboardLayout().reveal(60+count*5,60+count*5);
+            auto r=w.keyboardLayout().keys[60+count*5].rect;
             assert(w.pressPiano(r.cx(),r.y+r.h-8,write)==count*5);
             assert(slots(w.a)==count+1);
         }
@@ -61,7 +62,7 @@ static void checkPiano(){
     for(int b=maxSlots-1;b>=0;b--){
         w.bell=b;w.clampSelection();
         auto layout=w.keyboardLayout();
-        for(int j=6+5*b;j<11+5*b;j++){
+        for(int j=60+5*b;j<65+5*b;j++){
             auto r=layout.keys[j].rect;
             assert(r.x>=ui::keys.x&&r.x+r.w<=ui::keys.x+ui::keys.w);
         }
@@ -94,10 +95,18 @@ static void checkStrikePanel(){
     assert(std::abs(camera.yaw-.78539816f)<1e-5&&!w.rack);
     assert(panel.hit(0,false).point.face==Areas::bend);
     assert(click(ui::sideView)&&target.point.face==Areas::side);
-    for(int field=0;field<3;field++){
-        auto dial=ui::strikeDial(field);
+    auto write=[&](int i,float value){w.a[i]=value;};
+    for(int field=0;field<2;++field){
+        auto r=pm::ui::PointPad::number(field);
+        assert(w.click(r.cx(),r.cy(),true,write));
+        type('2'+field);type('0');type(13);
+        assert(target.value(field)==20+field*10);
+    }
+    {
+        constexpr int field=2;
+        auto dial=pm::ui::auditionDial();
         assert(click(dial.knob)&&panel.drag==field);
-        assert(panel.move(dial.knob.cy()+170)&&target.value(field)==(field==2?1:0));
+        assert(panel.move(dial.knob.cy()+170)&&target.value(field)==1);
         assert(panel.move(dial.knob.cy()-170)&&target.value(field)==127);
         panel.drag=-1;
         assert(click(dial.value));type('6');type(27);
@@ -116,7 +125,6 @@ static void checkStrikePanel(){
     assert(w.bell==1&&lip.action==8&&lip.velocity==112);
     assert(panel.hit(1,false).action==5&&panel.targets[1].point==lip.point);
     assert(panel.hit(0,false).pack()==hit.pack());
-    auto write=[&](int i,float v){w.a[i]=v;};
     w.page=16;
     auto badge=ui::gestureBadge;
     assert(w.click(badge.cx(),badge.cy(),true,write));
@@ -195,13 +203,8 @@ static void checkButtons(){
     assert(w.flatPad(ui::flatPad(1).cx(),ui::stage.cy(),false)==2);
     for(int j=0;j<7;j++){
         int field=variations[j];
-        w.values()[field]=12.5f+j;
-        assert(click(ui::variationSwitch(j))&&w.values()[field]==0);
-        assert(choose(0));
-        w.values()[field]=0;
-        assert(click(ui::variationSwitch(j))&&w.values()[field]==35);
-        assert(choose(12));
-        assert(click(ui::variationSwitch(j))&&w.values()[field]==12.5f+j);
+        enter(ui::playDial(j,true).value,"0");assert(w.values()[field]==0);
+        enter(ui::playDial(j,true).value,"25");assert(w.values()[field]==25);
     }
     assert(w.at(810,125)==-1&&w.at(810,239)==-1);
     for(int j=0;j<7;j++)assert(click(ui::tab(j))&&w.page==j);
@@ -219,7 +222,7 @@ static void checkButtons(){
     assert(stroke.velocity==97 && stroke.ms==-9);
     assert(click(ui::tab(7))&&w.page==0);
     w.learn=-2;
-    assert(click(ui::variationSwitch(2))&&w.learn==w.base()+variations[2]);
+    assert(click(ui::playDial(2,true).value)&&w.learn==w.base()+variations[2]);
 }
 
 int main(){
@@ -279,7 +282,7 @@ int main(){
     assert(w.a[gestureId(2,pairSensitivity)]==100);
     assert(learnTarget(int(w.a[mapStart]))==gestureId(2,pairSensitivity));
     auto endpoints=[&](int id,pm::ui::Dial dial){
-        int x=dial.knob.cx(),y=dial.knob.cy();
+        int x=dial.knob.cx()+(dial.ring==2?dial.knob.w/2-4:0),y=dial.knob.cy();
         assert(w.at(x,y)==id && w.beginTurn(id,y)==id);
         auto c=spec(id);
         assert(std::abs(w.turned(id,y+200)-c.low)<.0001);
@@ -301,7 +304,9 @@ int main(){
                 if(discrete(i))continue;
                 for(int p=0;p<(w.page==1?bellCount:1);p++){
                     w.values()[6]=p;
-                    endpoints(i,ui::rowDial(ui::row(j)));
+                    int var=variationFor(w.bell,i);
+                    endpoints(i,var<0?ui::rowDial(ui::row(j)):pm::ui::pairedRow(ui::row(j),false));
+                    if(var>=0)endpoints(var,pm::ui::pairedRow(ui::row(j),true));
                 }
             }
         }

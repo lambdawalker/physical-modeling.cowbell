@@ -1,5 +1,16 @@
 Foundry 3.4.0   /   Campana
 
+Execution profiles
+Click the small rectangle above any key to choose its destination and
+execution. Match the key tip to the selector color. Click the key to play.
+Studio starts live. Rock, Cha-cha, Salsa and Timba suggest assignments
+for C4–B4 (MIDI 60–71). Copy before editing a single key independently.
+Default restores the key. Reset twice restores a shared execution.
+On Position, set the offset and the two radii. Zero disables variation.
+Switches use CC102/103 for distance and CC112/113 at 64 or higher
+for negative movement. Bipolar centers CC102/103 at 64. Separate
+subtracts CC112/113 from CC102/103. CC121 clears movement.
+
 The top bar shows the full preset name and an abbreviation on each numbered
 slot. Use the wheel over the slots or click the arrows at the ends to reach
 all 13. The piano shows note names and octaves alongside the typing
@@ -11,11 +22,29 @@ CC badge, type a controller number from 0 to 119 and press Enter. Press
 Delete while editing a badge to clear its override and restore any available
 factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a
-change of up to a quarter of the full range in either direction. On a 0-100
-scale, 60 can become 35-85 and 95 can become 70-100. At 0% the value stays
-fixed. At 100% the whole range is available. The small switch bypasses and
-restores the depth.
+The panel left of the piano contains Gesture, X, Y and Grip. Choose a face
+and press Strike to play the target. Set audition velocity and decay on
+Play. Edit sequenced velocity and timing on Steps.
+
+Drag the amber center up or down to change a value. Drag the teal outer
+ring to change its variation, or click either number to type. At 0% the
+ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35
+to 85. The engine picks a new value for each strike or movement and leaves
+the knob at its base setting.
+
+SURFACE POINT
+
+Drag the amber point beside the piano. Click X or Y to type a coordinate.
+The arrow opens a larger view with separate sliders for X and Y variation.
+Click either teal percentage to type it or its badge to assign a
+controller. Right-click the pad to center it. Right-click a slider to
+reset that axis.
+
+Choose the ellipse for a rounded area or the rectangle for independent X
+and Y movement. The teal area stays
+within the current surface. Set one slider to zero to move along a line,
+or both to zero to repeat the same target. Press Strike to hear the point.
+MIDI notes use the incoming coordinates for their channel.
 
 For a portable build, extract the entire archive before opening Foundry. Keep the included
 library beside the executable. No DAW, Python or plug-in installation is needed.
@@ -37,11 +66,7 @@ Resize the window by dragging its border. Vibration switches shell motion on
 or off independently of the 3D view and the audio.
 The amber ring marks contact. Vibration also controls the traveling ripples.
 
-On Play, adjust the amber knobs to set the sound. The teal knobs set how much
-each value varies from strike to strike. Click the switch beside a teal knob to
-set it to zero. Click again to recall the amount you switched off for this bell,
-or start at 35% if you haven't used the switch yet. Reloading a kit or closing
-the editor clears this memory. Kits save the current knob values.
+On Play the rings save their current amounts with the kit.
 Grip shortens the ring.
 Mallet angle changes the direction and duration of contact.
 

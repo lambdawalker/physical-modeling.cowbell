@@ -121,9 +121,19 @@ int main(int argc,char** argv){
     };
     auto playKey=[&](int note){
         if(note<0)return;
+        int midiKey=note>=128?note-128:noteForAction(wk.a,note);
+        auto route=wk.book().route(midiKey);
+        if(route.silent())return;
+        if(route.assigned()){
+            wk.bell=route.part;wk.rackSlots.reveal(wk.bell);
+            int velocity=wk.strikes.targets[wk.bell].velocity;
+            trigger(midiKey,velocity);
+            dirty=true;return;
+        }
+        if(note<0)return;
         if(note>=phraseBase){trigger(noteForAction(wk.a,note),115);return;}
         wk.bell=note/5;wk.clampSelection();active=-1;
-        trigger(noteForAction(wk.a,note),note%5==1?82:112);dirty=true;
+        trigger(noteForAction(wk.a,note),wk.strikes.targets[wk.bell].velocity);dirty=true;
     };
     auto write=[&](int i,float v){
         if(i==162&&v==2)v=1;
@@ -148,7 +158,7 @@ int main(int argc,char** argv){
             switch(e.type){
             case SDL_QUIT:running=false;break;
             case SDL_WINDOWEVENT:
-                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();knob=wk.micDrag=wk.strikes.drag=-1;wk.pianoDrag=Workshop::idle;drag=false;dirty=true;}
+                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();wk.keyEditor.drag=wk.pointPad.drag=-1;knob=wk.micDrag=wk.strikes.drag=-1;wk.pianoDrag=Workshop::idle;drag=false;dirty=true;}
                 if(e.window.event==SDL_WINDOWEVENT_DISPLAY_CHANGED||e.window.event==SDL_WINDOWEVENT_EXPOSED||e.window.event==SDL_WINDOWEVENT_SIZE_CHANGED)dirty=true;break;
             case SDL_USEREVENT+1:{
                 int d=e.user.code;SDL_LockAudioDevice(device);
@@ -187,7 +197,7 @@ int main(int argc,char** argv){
                 else if(ui::model.contains(x,y)){threeD=!threeD;dirty=true;drag=false;}
                 else if(!threeD&&ui::stage.contains(x,y)){
                     int pad=wk.flatPad(x,y,e.button.button==3);
-                    if(pad>=0){trigger(noteForAction(wk.a,5*wk.bell+pad),112);dirty=true;}
+                    if(pad>=0){trigger(noteForAction(wk.a,5*wk.bell+pad),wk.strikes.targets[wk.bell].velocity);dirty=true;}
                 }
                 else if(wk.beginPianoDrag(x,y))dirty=true;
                 else if(int note=wk.pressPiano(x,y,write);note>=0)playKey(note);
@@ -201,6 +211,7 @@ int main(int argc,char** argv){
                     drag=true;moved=false;x0=x;y0=y;}
                 break;}
             case SDL_MOUSEBUTTONUP:{
+                wk.keyEditor.drag=wk.pointPad.drag=-1;
                 if(wk.strikes.drag>=0){wk.strikes.drag=-1;break;}
                 if(wk.pianoDrag!=Workshop::idle){
                     playKey(wk.endPianoDrag(e.button.x,e.button.y,write));dirty=true;break;
@@ -214,6 +225,8 @@ int main(int argc,char** argv){
                 }
                 drag=false;knob=-1;wk.micDrag=-1;break;}
             case SDL_MOUSEMOTION:
+                if(wk.keyEditor.move(e.motion.x,e.motion.y,wk.book(),write)){dirty=true;break;}
+                if(wk.pointPad.drag>=0){wk.editPoint(e.motion.x,e.motion.y,false,false,write);dirty=true;break;}
                 if(wk.strikes.move(e.motion.y)){dirty=true;break;}
                 if(wk.movePiano(e.motion.x)){dirty=true;break;}
                 if(wk.micDrag>=0){

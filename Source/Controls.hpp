@@ -1,4 +1,7 @@
 #pragma once
+#include "vendor/pulso/common/include/pm/play/execution.hpp"
+#include "vendor/pulso/common/include/pm/dsp/performance.hpp"
+
 #include <array>
 struct Control { const char *name,*symbol,*unit; float low,high,start; };
 constexpr Control controls[] = {
@@ -158,6 +161,8 @@ inline double displayed(int i,double value,int profile){
 
 constexpr int stride=40,global=160,cal=172,legacyMap=206,phraseMeter=207;
 #include "Studio.hpp"
+constexpr auto executionKind=pm::play::Foundry;
+#include "vendor/pulso/common/include/pm/dsp/rack_variation.inc"
 inline int mountFor(int profile,const float* ext){
     const int mode=int(ext[mountId]);
     return mode==0?int(bells[profile].handheld):mode==3?0:mode;
@@ -196,8 +201,9 @@ inline int midiAction(const float* p,int note){
     int action=old<20?old:old<26?phraseBase+old-20:old-6;
     return action>=phraseBase||action<slots(p)*5?action:-1;
 }
-inline bool meter(int i){if((i>=cpuMeter&&i<slotsId)||(i>=extraBands&&i<gestureStart))return true;if(i==phraseMeter)return true;int j=fieldOf(i);return slotOf(i)>=0&&(j==5||j==16||j==17||j==39);}
+inline bool meter(int i){if(i>=total)return i<Depths::first;if((i>=cpuMeter&&i<slotsId)||(i>=extraBands&&i<gestureStart))return true;if(i==phraseMeter)return true;int j=fieldOf(i);return slotOf(i)>=0&&(j==5||j==16||j==17||j==39);}
 inline bool discrete(int i){
+ if(i>=Depths::first)return i>=Depths::route;
  if(i>=gestureStart){
     int f=gestureField(i);return f==gestureMode||f==openingCurve||f==stickZone||f==gestureCCs;
  }
@@ -208,6 +214,9 @@ inline bool discrete(int i){
  int j=i%stride;return j==6||j==18||j==23||j==35||j==36;
 }
 inline Control spec(int i){
+ if(i>=Executions::first)return {"Execution","execution","",0,float(Executions::high(i)),0};
+ if(i>=Depths::end)return {"Point shape","point_shape","",0,1,0};
+ if(i>=Depths::first)return {"Variation","depth","%",0,Depths::mapping(i)?120.f:100.f,0};
  if(i>=gestureStart)return gestureControls[gestureField(i)];
  if(i==slotsId)return {"Bell count","count","",1,13,4};
  if(i>=extraBands)return studioSpec(cpuMeter);
@@ -227,6 +236,7 @@ inline Control spec(int i){
  return controls[j];
 }
 inline float clean(int i,float x){
+ if(i>=Executions::first)return Executions::clean(i,x);
  auto k=spec(i);x=std::clamp(x,k.low,k.high);return discrete(i)?float(int(x+.5f)):x;
 }
 
