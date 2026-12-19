@@ -79,7 +79,7 @@ Choose the ellipse for a rounded area or the rectangle for independent X and Y m
 
 ## Install
 
-[Download Foundry 3.5.0](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases/tag/v3.5.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+[Download Foundry](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
 
 Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **FoundryMulti.vst3**. Choose the folder your DAW scans, then rescan after installation. The standalone application has a separate location.
 
@@ -92,7 +92,7 @@ Starting with 3.1.5, each installer asks where to put **Foundry.vst3** and **Fou
 Get an installer from Releases. For a newer untagged build, sign in to GitHub and download `foundry-packages` or `foundry-macos-installer` from the successful build run. Extract the artifact ZIP before opening the installer.
 
 - **Windows** — Click Browse to choose a writable directory. Silent setup accepts `/S /VST3DIR="D:\Audio\VST3"`. Remove Foundry through Installed apps.
-- **Linux** — Run `sudo apt install ./Foundry-3.5.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
+- **Linux** — Run `sudo apt install ./Foundry-3.6.0-Linux-amd64.deb` from the download folder. Enter an absolute path when prompted. Package managers that suppress prompts use the default on first install. Run `sudo dpkg-reconfigure foundry-cowbell` to choose again. The package manages links in the selected folder. For a per-user installation, extract the Linux VST3 ZIP to `~/.vst3`.
 - **macOS** — Open the disk image and run **Install Foundry**. Click **Choose Folder** to change the destination. The standalone app goes in `~/Applications`. To uninstall, remove Foundry.app and the two Foundry VST3 bundles.
 
 Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and unnotarized. Linux VST3 uses SSE4.2. The portable standalone archives need no plug-ins.
@@ -245,4 +245,4 @@ Open **Model + I/O** next to **Mic + FX**. Sympathy starts at 16% on a new rack.
 
 **Foundry Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
 
-See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/d36d014012ea8f4ba8f925c6e9da863bcc27d4d4/docs/Modeling.md).
+See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).
