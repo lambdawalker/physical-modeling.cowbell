@@ -1,4 +1,5 @@
 #pragma once
+#include "vendor/pulso/common/include/pm/dsp/studio.hpp"
 #include <cstdint>
 #include <cmath>
 #include <chrono>
@@ -420,6 +421,7 @@ struct Voice {
     }
 };
 struct Engine {
+    pm::dsp::studio::Rack<maxSlots> studio{.87,.84,1.06};
     pm::play::Controls displacement;
     pm::play::Book book()const{return Executions::book(a,slots(a));}
     float a[parameterCount]{};
@@ -488,6 +490,7 @@ struct Engine {
     int64_t step=-1;
     Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;activate();}
     void activate(){
+        studio.clear();
         displacement.reset();
         stopPhrase();phase=0;step=-1;
         std::fill_n(aim,16,foundry::Contact{});
@@ -495,7 +498,6 @@ struct Engine {
         meterFrames=0;peakHold=cpuAvg=0;
         std::fill(room.begin(),room.end(),0);pos=0;bridge=0;
         for(auto& d:delays)std::fill_n(d,2048,0);
-        for(auto& d:low)d=0;
         tail[0]=tail[1]=0;
         for(int b=0;b<maxSlots;b++){
             auto& v=voices[b];v=Voice{};v.reset(a,b);randomizer[b].seed(0x30c12,b);
@@ -521,7 +523,7 @@ struct Engine {
                 v.opening={};v.edge={};
                 for(auto& m:v.bank)m.x=m.v=0;
                 for(auto& pulse:v.impacts)std::fill_n(pulse,16,0.);
-                std::fill_n(delays[b],2048,0.f);low[b]=v.previousSample=0;
+                std::fill_n(delays[b],2048,0.f);studio.channels[b]={};v.previousSample=0;
             }
         }
         if(slotOf(i)>=0&&fieldOf(i)==8&&a[i]!=clean(i,x))voices[slotOf(i)].moveGrip(clean(i,x));
@@ -555,7 +557,7 @@ struct Engine {
     unsigned pos=0;
     double cpuAvg=0,peakHold=0;
     int meterFrames=0;
-    double low[maxSlots]{},bridge=0,tail[2]{};
+    double bridge=0,tail[2]{};
     void groove(int n,double rate,double lead){
         for(int b=0;b<slots(a);b++){
             auto stroke=score(a,n,b,sectionFor(a,n));
@@ -576,7 +578,7 @@ struct Engine {
         auto begin=std::chrono::steady_clock::now();
         double peak=0;
         constexpr double times[]={0,.017,.031,.063,.081},feedback[]={0,.38,.56,.72,.08};
-        double filter=1-std::exp(-12566/rate);
+        studio.begin(rate);
         int environment;
         unsigned early,late,wide;
         double roomL,roomR,transfer,master,phraseIncrement,increment;
@@ -605,6 +607,7 @@ struct Engine {
             if(!running){phase=0;step=-1;if(!a[phraseMeter])for(auto& v:voices)v.wait=v.after=0;}
             for(int i=0;i<slots(a);i++){
                 auto& v=voices[i];v.configure(rate);
+                studio.prepare(i,int(v.ext[micId]),v.p[32],v.p[33]);
                 gain[i]=v.p[35]?0:std::pow(10.,(v.p[4]+v.p[38])/20.);
                 if(!v.awake)v.gain=gain[i];
                 left[i]=std::sqrt(1-v.p[31]*.01);right[i]=std::sqrt(1+v.p[31]*.01);
@@ -679,6 +682,7 @@ struct Engine {
                         auto& v=voices[b];v.hand=(s==208?k:d[2])/127.;v.damp(v.lastNote,rate);
                     }
                 }else if(s==176&&(k==123||k==120)){
+                    if(k==120)studio.wet.clear();
                     stopPhrase();for(int b=0;b<slots(a);b++)hit(b,4,0,rate);
                 }
             }
@@ -719,10 +723,7 @@ struct Engine {
             for(int b=0;b<slots(a);b++){
                 auto& v=voices[b];auto m=v.ext;
                 double x=raw[b]+(v.p[35]?0:(sum-raw[b])*m[bleedId]*.003);
-                low[b]+=filter*(x-low[b]);if(std::abs(low[b])<1e-20)low[b]=0;
-                if(m[micId]==1)x=.71*x+.34*low[b];
-                if(m[micId]==2)x+=.28*(x-low[b]);
-                if(m[micId]==3)x=.34*x+.79*low[b];
+                x=studio.process(b,x);
                 delays[b][pos&2047]=float(x);
                 x=delays[b][(pos-unsigned(rate*m[delayId]*.001))&2047]*(m[invertId]?-1:1);
                 double side=(x-v.previousSample)*width[b];v.previousSample=x;
@@ -736,8 +737,10 @@ struct Engine {
             if(std::abs(tail[1])<1e-20)tail[1]=0;
             room[pos&262143]=float(environment?.5*sum+feedback[environment]*.5*(tail[0]+tail[1]):0);
             ++pos;
-            l=(multi?0:l)+roomL*(.48*tap(early)+tail[0]);
-            r=(multi?0:r)+roomR*(.48*tap(early+wide)+tail[1]);
+            double wetL=0,wetR=0;
+            studio.wet.add(.5*(l+r),wetL,wetR);
+            l=(multi?0:l)+wetL+roomL*(.48*tap(early)+tail[0]);
+            r=(multi?0:r)+wetR+roomR*(.48*tap(early+wide)+tail[1]);
             peak=std::max(peak,master*std::max({std::abs(sum),std::abs(l),std::abs(r)}));
             out[multi?8:0][t]=float(std::tanh(master*l));out[multi?9:1][t]=float(std::tanh(master*r));
         }

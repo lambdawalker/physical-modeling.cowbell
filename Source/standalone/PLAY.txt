@@ -275,3 +275,17 @@ Choose More on the right of the tab strip. Back returns to the original controls
 * System shows audio processing time as a percentage of the audio block, peak level and energy in the selected bell's 16 modes. Choose MIDI learn, touch a control, then move a controller. Up to 16 assignments are stored with a kit. Controllers 120 through 127 are reserved.
 * Record MIDI take captures strokes reported to the open editor. Stop to save takeN.mid. The editor's update rate limits timing precision and closely spaced hits can merge. Use a DAW for sample-accurate input capture. Saving again in the same slot replaces the file.
 * System also offers an exploded view, three key heights and a performance view with meters. Use Restore controls to return.
+
+MICROPHONES, EFFECTS AND 3D NAVIGATION
+
+Open Mic + FX in the upper left of the viewport. The microphone follows the selected slot and shares its controls with the mixer. Neutral keeps the original uncolored pickup.
+
+- Dynamic emphasizes the impact and body of a hit.
+- Condenser brings out the first edge and high-frequency detail.
+- Ribbon rounds the attack and adds warmth at close range.
+
+Start at the same distance and angle when comparing models. Turn a knob by dragging vertically or click its number, type a value and press Enter. Use Bypass FX to compare processing while keeping the mic and the existing room sound.
+
+Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero.
+
+In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
