@@ -138,8 +138,8 @@ int main(int argc,char** argv){
     auto write=[&](int i,float v){
         if(i>=parameterCount){
             int field=i-parameterCount;
-            wk.studioPanel.values.set(field,v);
-            SDL_LockAudioDevice(device);synth.studio.set(field,v);SDL_UnlockAudioDevice(device);
+            wk.studioPanel.values.set(field,v,pm::dsp::studio::microphone);
+            SDL_LockAudioDevice(device);synth.studio.set(field,v,pm::dsp::studio::microphone);SDL_UnlockAudioDevice(device);
             dirty=true;return;
         }
         if(i==162&&v==2)v=1;

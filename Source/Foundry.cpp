@@ -8,12 +8,13 @@
 #include <cstring>
 START_NAMESPACE_DISTRHO
 class Foundry final : public Plugin {
+    static constexpr unsigned fxCount=pm::dsp::studio::microphone;
     static constexpr unsigned fxStart=parameterCount;
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
     // Extra output meters are appended outside the kit/automation layout.
-    Foundry():Plugin(fxStart+pm::dsp::studio::microphone,0,0){}
+    Foundry():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
     // DPF's VST3 editor forwards state messages but only persists registered
     // keys. No state slots are registered for these one-shot auditions.
     void setState(const char* key,const char* value) override {
@@ -121,10 +122,10 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
-        if(i>=fxStart)return engine.studio.get(i-fxStart);
+        if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         return engine.getParameterValue(i);}
     void setParameterValue(uint32_t i,float v) override{
-        if(i>=fxStart){engine.studio.set(i-fxStart,v);return;}
+        if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         engine.setParameterValue(i,v);}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
