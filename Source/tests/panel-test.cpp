@@ -94,10 +94,18 @@ static void checkStrikePanel(){
     assert(std::abs(camera.yaw-.78539816f)<1e-5&&!w.rack);
     assert(panel.hit(0,false).point.face==Areas::bend);
     assert(click(ui::sideView)&&target.point.face==Areas::side);
-    for(int field=0;field<3;field++){
-        auto dial=ui::strikeDial(field);
+    auto write=[&](int i,float value){w.a[i]=value;};
+    for(int field=0;field<2;++field){
+        auto r=pm::ui::PointPad::number(field);
+        assert(w.click(r.cx(),r.cy(),true,write));
+        type('2'+field);type('0');type(13);
+        assert(target.value(field)==20+field*10);
+    }
+    {
+        constexpr int field=2;
+        auto dial=pm::ui::auditionDial();
         assert(click(dial.knob)&&panel.drag==field);
-        assert(panel.move(dial.knob.cy()+170)&&target.value(field)==(field==2?1:0));
+        assert(panel.move(dial.knob.cy()+170)&&target.value(field)==1);
         assert(panel.move(dial.knob.cy()-170)&&target.value(field)==127);
         panel.drag=-1;
         assert(click(dial.value));type('6');type(27);
@@ -116,7 +124,6 @@ static void checkStrikePanel(){
     assert(w.bell==1&&lip.action==8&&lip.velocity==112);
     assert(panel.hit(1,false).action==5&&panel.targets[1].point==lip.point);
     assert(panel.hit(0,false).pack()==hit.pack());
-    auto write=[&](int i,float v){w.a[i]=v;};
     w.page=16;
     auto badge=ui::gestureBadge;
     assert(w.click(badge.cx(),badge.cy(),true,write));

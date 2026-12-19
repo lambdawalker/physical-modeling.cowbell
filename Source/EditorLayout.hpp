@@ -31,9 +31,6 @@ using pm::ui::Piano;
 constexpr Rect strikePanel{16,638,260,146};
 constexpr Rect frontView{28,644,54,26},bendView{87,644,54,26},sideView{146,644,50,26},
                strikeButton{201,644,63,26};
-constexpr pm::ui::Dial strikeDial(int i,bool depth=false){
-    return i==2?pm::ui::auditionDial(depth):pm::ui::dockDial(i+1,depth);
-}
 constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
 constexpr Rect side{660,108,444,464},sideAction{956,73,148,26};
 constexpr Rect row(int j){return {672,122+61*j,420,48};}

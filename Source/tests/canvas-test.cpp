@@ -55,7 +55,7 @@ int main(){
     for(auto button:{ui::frontView,ui::bendView,ui::sideView}){
         auto f=button.x==ui::frontView.x?Areas::front:button.x==ui::bendView.x?Areas::bend:Areas::side;
         assert(w.stageControl(p,button.cx(),button.cy())&&!w.rack);
-        auto knob=ui::strikeDial(2).knob;
+        auto knob=pm::ui::auditionDial().knob;
         assert(w.stageControl(p,knob.cx(),knob.cy()));
         assert(w.strikes.move(knob.cy()-160)&&w.strikes.targets[0].velocity==127);
         w.strikes.drag=-1;

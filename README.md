@@ -6,7 +6,7 @@ Play a physically modeled salsa cowbell by choosing **where the stick lands, how
 
 [Player guide](https://lambdawalker.github.io/physical-modeling.pulso.cowbell/) · [Releases](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases) · [Builds](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/actions/workflows/release.yml)
 
-![Foundry showing four bells, the XY knobs and the shared Pulso keyboard](Screenshots/Viewport.png)
+![Foundry showing four bells, the XY pad and the shared Pulso keyboard](Screenshots/Viewport.png)
 
 ## Editing controls
 
@@ -17,6 +17,12 @@ Drag a knob up or down. Click its number once to type in the displayed unit. Pre
 Drag the amber center up or down to change a value. Drag the teal outer ring to change its variation, or click either number to type. At 0% the ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35 to 85. The engine picks a new value for each strike or movement and leaves the knob at its base setting.
 
 The panel left of the piano contains Gesture, X, Y and Grip. Choose a face and press Strike to play the target. Set audition velocity and decay on Play. Edit sequenced velocity and timing on Steps.
+
+### Surface point
+
+Drag the amber point beside the piano. Click X or Y to type a coordinate. The arrow opens a larger view with separate sliders for X and Y variation. Click either teal percentage to type it or its badge to assign a controller. Right-click the pad to center it. Right-click a slider to reset that axis.
+
+Choose the ellipse for a rounded area or the rectangle for independent X and Y movement. The cross varies one axis at a time. The teal area stays within the current surface. Set one slider to zero to move along a line, or both to zero to repeat the same target. Press Strike to hear the point. MIDI notes use the incoming coordinates for their channel.
 
 ## Install
 

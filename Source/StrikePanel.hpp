@@ -27,17 +27,15 @@ struct StrikePanel {
     int drag=-1,editingBell=0;
     pm::ui::Turn turn;
     bool press(int bell,int x,int y,pm::ui::Entry& input,bool play){
-        for(int j=0;j<(play?3:2);++j){
-            auto dial=ui::strikeDial(j);
-            if(!dial.contains(x,y))continue;
-            editingBell=bell;
-            if(!dial.start(input,firstEntry+j,x,y)){
-                drag=j;
-                turn={y,float(targets[bell].value(j))};
-            }
-            return true;
+        if(!play)return false;
+        auto dial=pm::ui::auditionDial();
+        if(!dial.contains(x,y))return false;
+        editingBell=bell;
+        if(!dial.start(input,firstEntry+2,x,y)){
+            drag=2;
+            turn={y,float(targets[bell].velocity)};
         }
-        return false;
+        return true;
     }
     bool move(int y){
         if(drag<0)return false;
@@ -50,7 +48,7 @@ struct StrikePanel {
         int action=t.point.y<=6?(muted?3:0):(muted?1:2);
         return {5*bell+action,t.velocity,t.point};
     }
-    void paint(ui::Painter& g,int bell,const pm::ui::Entry& input,const float* a)const{
+    void paint(ui::Painter& g,int bell)const{
         using namespace ui;
         const auto& t=targets[bell];
         g.frame(strikePanel,surface,10);
@@ -59,13 +57,5 @@ struct StrikePanel {
         g.button(sideView,"Side",t.point.face==Areas::side);
         g.frame(strikeButton,raised,6,amber);
         g.center(strikeButton,"Strike",amber);
-        constexpr const char* names[]={"X","Y"};
-        for(int j=0;j<2;++j){
-            auto dial=strikeDial(j);
-            g.center(pm::ui::dockLabel(j+1),names[j],paper);
-            int id=Depths::id(TargetX,bell)+j;
-            strikeDial(j,true).paint(g,input,id,a[id],0,100,{"%"});
-            dial.paint(g,input,firstEntry+j,t.value(j),j==2?1:0,127,{});
-        }
     }
 };

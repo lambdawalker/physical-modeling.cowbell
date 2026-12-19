@@ -509,6 +509,7 @@ struct Engine {
         return fieldOf(i)==5?v.hitCode:fieldOf(i)==16?v.response:fieldOf(i)==17?v.ring:v.heat();
     }
     void setParameterValue(int i,float x){
+        if(i>=Depths::end&&i<parameterCount){a[i]=std::isfinite(x)?clean(i,x):0;return;}
         if(i>=Depths::first&&i<parameterCount){a[i]=Depths::clean(i,x);return;}
         if(i<0||i>=total||meter(i)||!std::isfinite(x))return;
         if(i==slotsId&&clean(i,x)!=a[i]){
