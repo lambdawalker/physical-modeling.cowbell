@@ -39,6 +39,11 @@ struct CairoPainter final : ui::Painter {
     void color(unsigned rgb){
         cairo_set_source_rgb(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.);
     }
+    void tint(ui::Rect r,unsigned rgb,int opacity) override {
+        cairo_set_source_rgba(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.,opacity/255.);
+        cairo_rectangle(c,r.x,r.y,r.w,r.h);
+        cairo_fill(c);
+    }
     void fill(ui::Rect r,unsigned rgb,int radius=0) override {
         if(r.w<=0||r.h<=0)return;
         color(rgb);
