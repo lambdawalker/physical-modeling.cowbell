@@ -18,7 +18,7 @@ Open **Mic + FX** in the upper left of the viewport. The microphone follows the 
 
 Start at the same distance and angle when comparing models. Turn a knob by dragging vertically or click its number, type a value and press Enter. Use **Bypass FX** to compare processing while keeping the mic and the existing room sound.
 
-Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In Multi, listen to the Room output for the returns. The new controls are available for host automation.
+Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In either split mode, listen to the Room output for the returns. The new controls are available for host automation.
 
 In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
 
@@ -238,3 +238,11 @@ Foundry code uses the [MIT license](LICENSE). Dependencies retain their own lice
 After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.
 
 The [shared engine guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/docs/Engines.md) separates event transport and MIDI recording from strike physics. Foundry maps its own playable surfaces to that code. Other [Pulso instruments](https://github.com/lambdawalker/physical-modeling.pulso) can model different kinds of motion.
+
+## Modeling and capture
+
+Open **Model + I/O** next to **Mic + FX**. Rack transfer depends on the mount and coupling. Use the damper pad to tame an individual bell.
+
+**Foundry Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 5, or **By mic** to add the B capsules on pairs 15–27. The Multi build exposes 27 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
+
+See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/bae2f94de1e07d643bd9c2408ab6ec8517ee1a11/docs/Modeling.md).
