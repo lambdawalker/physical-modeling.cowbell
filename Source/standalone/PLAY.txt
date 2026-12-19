@@ -1,4 +1,4 @@
-Foundry 3.4.0   /   Campana
+Foundry 3.5.0   /   Campana
 
 Execution profiles
 Click the small rectangle above any key to choose its destination and

@@ -30,7 +30,7 @@ public:
     const char* getLabel() const override {return "Foundry";}
     const char* getMaker() const override {return "Foundry";}
     const char* getLicense() const override {return "MIT";}
-    uint32_t getVersion() const override {return d_version(3,4,0);}
+    uint32_t getVersion() const override {return d_version(3,5,0);}
 #ifdef FOUNDRY_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
         const char* names[]={"Bell_1","Bell_2","Bell_3","Bell_4","Room","Bell_5","Bell_6","Bell_7","Bell_8","Bell_9","Bell_10","Bell_11","Bell_12","Bell_13"};
