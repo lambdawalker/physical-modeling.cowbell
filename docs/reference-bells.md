@@ -1,6 +1,6 @@
 # Reference bells in Foundry 3.2
 
-[Play the 40-second demo](https://lambdawalker.github.io/physical-modeling.cowbell/Reference-bells.wav). Every two seconds you hear a new shell. The first strike hits the open mouth and the second taps the open body. Foundry synthesizes both at MIDI velocity 110 with variation off. The demo applies one gain adjustment across the entire file and fades the final 30 ms of each note.
+[Play the 40-second demo](https://lambdawalker.github.io/physical-modeling.pulso.cowbell/Reference-bells.wav). Every two seconds you hear a new shell. The first strike hits the open mouth and the second taps the open body. Foundry synthesizes both at MIDI velocity 110 with variation off. The demo applies one gain adjustment across the entire file and fades the final 30 ms of each note.
 
 In Foundry, select Bell 1 and click the name above the render. Choose a profile marked **NEW**. Use **Q** and **E** to play the pair, then try **W** for a damped tap. If you previously imported a measured fit, switch to factory modes. Reset Shell to clear any material and dimension overrides.
 
@@ -19,7 +19,7 @@ In Foundry, select Bell 1 and click the name above the render. Choose a profile 
 
 ## Original bells
 
-[Play the before-and-after demo](https://lambdawalker.github.io/physical-modeling.cowbell/Classic-before-after.wav). Each bell gets four seconds. Listen to the open mouth and body in 3.2.0, then the same notes in 3.2.1. The demo matches the RMS level of the first 100 ms of each mouth strike and applies that same gain to the corresponding body tap. This preserves the change in balance between the two notes.
+[Play the before-and-after demo](https://lambdawalker.github.io/physical-modeling.pulso.cowbell/Classic-before-after.wav). Each bell gets four seconds. Listen to the open mouth and body in 3.2.0, then the same notes in 3.2.1. The demo matches the RMS level of the first 100 ms of each mouth strike and applies that same gain to the corresponding body tap. This preserves the change in balance between the two notes.
 
 | Time | Bell | Time | Bell | Time | Bell |
 | --- | --- | --- | --- | --- | --- |

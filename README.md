@@ -1,8 +1,10 @@
 # Foundry
 
-A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, play five articulations per bell, and arrange two-bar phrases. The audio engine synthesizes impacts and resonances in real time.
+Play a physically modeled salsa cowbell by choosing **where the stick lands, how hard it hits and when your hand damps the ring**. Front, Bend and Side are three playable areas on one vibrating shell. The classic five keys per bell are still available. Build a rack of up to 13 bells and arrange two-bar phrases.
 
-[Player guide](https://lambdawalker.github.io/physical-modeling.cowbell/) · [Releases](https://github.com/lambdawalker/physical-modeling.cowbell/releases) · [Builds](https://github.com/lambdawalker/physical-modeling.cowbell/actions/workflows/release.yml)
+[Try the surface](#playing-by-position) · [Hear nine strikes](Demos/Surface-XY.wav) · [How a strike works](docs/strike-model.md)
+
+[Player guide](https://lambdawalker.github.io/physical-modeling.pulso.cowbell/) · [Releases](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases) · [Builds](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/actions/workflows/release.yml)
 
 ![Foundry showing four bells, the XY knobs and the shared Pulso keyboard](Screenshots/Viewport.png)
 
@@ -52,7 +54,7 @@ For keyboard strokes and classic MIDI, **Contact → Classic gesture** still off
 
 ### Compare the sounds
 
-[Hear the original 15 bells before and after the update](https://lambdawalker.github.io/physical-modeling.cowbell/Classic-before-after.wav). Each four-second group plays mouth and body in 3.2.0, then the same two notes in 3.2.1. [Find your bell’s start time](docs/reference-bells.md#original-bells).
+[Hear the original 15 bells before and after the update](https://lambdawalker.github.io/physical-modeling.pulso.cowbell/Classic-before-after.wav). Each four-second group plays mouth and body in 3.2.0, then the same two notes in 3.2.1. [Find your bell’s start time](docs/reference-bells.md#original-bells).
 
 [Hear all 20 reference profiles](Demos/Reference-bells.wav). Each pair starts with an open mouth strike and ends with an open body tap. Try **LP ES-13 Claro** for a short, bright handheld sound, **Herch 9″** for a deep ring, or **La Rosa 4″** for a high accent. See [measurements and demo timings](docs/reference-bells.md) for the fitting method and its limits.
 
@@ -65,7 +67,7 @@ git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling
 cd physical-modeling.pulso.cowbell
 ```
 
-For local testing, use the [native Linux scripts](#native-linux-development). For the full release build on Ubuntu 24.04 x86-64, install the packages listed in the pinned [build job](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/03bd7de9ac14ba9231231f92912f09c51ebe1a3c/.github/workflows/build-vst.yml) and put `uv` on PATH.
+For local testing, use the [native Linux scripts](#native-linux-development). For the full release build on Ubuntu 24.04 x86-64, install the packages listed in the pinned [build job](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/.github/workflows/build-vst.yml) and put `uv` on PATH.
 
 For all platforms, start with an empty dependency directory. The Linux build uses Zig for the standalone cross-builds and MinGW-w64 for the Windows VST3s.
 
@@ -94,6 +96,12 @@ See [Linux build options](scripts/linux/README.md) for dependencies, paths and t
 
 ## Playing by position
 
+**Build check.** Look for Front, Bend and Side beside the keyboard. If your installed release predates these controls, use a [successful main build](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/actions/workflows/release.yml?query=branch%3Amain) or [build locally on Linux](#native-linux-development).
+
+A note selects a bell and an open or muted stroke. With XY active, you place the tip yourself. A low hit can catch the rolled lip on any of the three areas. Each hit adds energy to the bell that is already ringing.
+
+### Try it with the mouse
+
 Choose **Front**, **Bend** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Velocity** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
 
 You can also click the shell directly. The area under the crosshair turns teal. The amber ring marks the last XY hit and the knobs remember the point for a repeat. Each bell has its own audition settings for this editor session. These controls leave incoming MIDI, host automation and saved kits alone. **Classic position** and its variation apply to keyboard and classic MIDI strokes.
@@ -103,6 +111,10 @@ Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. The b
 ![The rounded bend highlighted under the pointer, with the previous hit shown in amber](Screenshots/ES15.png)
 
 To play across the fold, hold Y steady. Start at Front X 64, move down to X 0, switch to Bend X 127 and sweep to X 0. Continue on Side from X 127. Each pair of touching endpoints describes the same physical point and gives the same excitation. Turn off variation for a repeatable comparison.
+
+### Play the same point from MIDI
+
+Send the area, X and Y before the note on the same channel. For example, send CC104 = 64, CC102 = 64 and CC103 = 8, then play note 60 at velocity 105. With the factory map this hits Bell 1 near the lip in the middle of the bend. Change only CC103 to 95 and play again to hear the wall.
 
 | Input | Meaning |
 | --- | --- |
@@ -120,6 +132,8 @@ In XY, the stick automatically catches the rolled lip when it is close enough. S
 
 Use the bell number as the MIDI channel for CC1 (grip), CC21 (angle) and CC105 (tangential velocity). These controls belong to the bell. XY coordinates belong to the incoming note channel. For example, send CC105 on channel 1 to adjust Bell 1 even when you play its notes on channel 10.
 
+### Compare one variable at a time
+
 [Listen to nine strikes](Demos/Surface-XY.wav) or [open the same MIDI sequence](Demos/Surface-XY.mid) in a DAW. The render uses the Original profile at 48 kHz, note 60, velocity 105 and zero variation. It preserves the natural level differences. Start with a fresh instance and keep both MIDI channels and all controllers.
 
 | Start | Area | X | Y |
@@ -134,15 +148,13 @@ Use the bell number as the MIDI channel for CC1 (grip), CC21 (angle) and CC105 (
 | 7 s | Bend, near Side | 16 | 95 |
 | 8 s | Side | 64 | 95 |
 
-Every hit and rebound drives the same 16 ringing modes. On the bend the contact normal rotates between the signed front and side mode shapes. The center of the fold uses up to 35% more effective contact stiffness, shortening the impact pulse by about 14%. This is a modeling assumption. The profiles do not include measured responses at each location.
-
-[Pulso Common](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/docs/Engines.md) supplies the event queue, MIDI file writer, point encoding and strike physics. Foundry defines the playable mesh, controller map, stiffness and modal response. [Playing guide](Source/standalone/PLAY.txt)
+See [One bell, three playable areas](docs/strike-model.md) for a MIDI exercise across a join, recorded takes, the 16-mode shell model and the assumptions behind the sound of the bend.
 
 ## Repository
 
 | Path | Contents |
 | --- | --- |
-| `Source/` | Shared DSP, profiles, scene, panel and DPF plug-in |
+| `Source/` | Foundry voice, playable areas, MIDI map, profiles, scene, panel and DPF plug-in |
 | `Source/standalone/` | SDL2 application, asset generation and portable packager |
 | `Source/tests/`, `Source/tools/` | Tests and demo renderers |
 | `packaging/`, `scripts/` | Installers, builds and verification |
@@ -161,3 +173,5 @@ Foundry code uses the [MIT license](LICENSE). Dependencies retain their own lice
 ## Shared Pulso dependencies
 
 After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.
+
+The [shared engine guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/docs/Engines.md) separates event transport and MIDI recording from strike physics. Foundry maps its own playable surfaces to that code. Other [Pulso instruments](https://github.com/lambdawalker/physical-modeling.pulso) can model different kinds of motion.
