@@ -20,7 +20,7 @@ static void checkPiano(){
         assert(layout.keys[6].rect.w==25&&layout.keys[7].rect.w==16);
         assert((layout.limit>0)==(count>=9));
         assert(!w.beginPianoDrag(64,710));
-        assert(w.pressPiano(ui::fire.cx(),ui::fire.cy(),write)==5*w.bell);
+        assert(w.pressPiano(ui::strikeButton.cx(),ui::strikeButton.cy(),write)==-1);
         for(int j=0;j<layout.count;j++){
             auto k=layout.keys[j];
             int y=k.rect.y+k.rect.h-9;
@@ -65,26 +65,101 @@ static void checkPiano(){
             auto r=layout.keys[j].rect;
             assert(r.x>=ui::keys.x&&r.x+r.w<=ui::keys.x+ui::keys.w);
         }
-        for(int page=0;page<=16;page++){
-            w.page=page;
-            for(int mode=0;mode<=6;mode++){
-                auto dial=ui::articulationDial;
-                int id=w.at(dial.knob.cx(),dial.knob.cy());
-                assert(id==gestureId(b));
-                assert(!w.click(dial.knob.cx(),dial.knob.cy(),true,write));
-                assert(w.click(dial.value.cx(),dial.value.cy(),true,write));
-                w.type('0'+mode,write);w.type(13,write);
-                assert(w.a[id]==mode);
-            }
-        }
     }
-    for(int b=0;b<maxSlots;b++)w.a[gestureId(b)]=0;
-    assert(w.click(43,690,true,write)&&w.a[gestureId(0)]==int(AutomaticEdge));
-    assert(w.click(245,690,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
+    w.page=16;
+    int x=ui::gestureSelect.cx(),y=ui::gestureSelect.cy();
+    assert(w.controller(gestureId(0))==26&&w.controller(gestureId(0,slideSpeed))==105);
+    assert(w.click(x,y,true,write,true)&&w.a[gestureId(0)]==int(AutomaticEdge));
+    assert(w.click(x,y,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
+    assert(w.click(x-55,y,true,write)&&w.a[gestureId(0)]==int(AutomaticEdge));
+    assert(w.click(x+55,y,true,write)&&w.a[gestureId(0)]==int(OriginalHit));
     w.learn=-2;
-    assert(w.click(100,730,true,write)&&w.learn==gestureId(0));
+    assert(w.click(x,y,true,write)&&w.learn==gestureId(0));
     w.receive(42*128+90,write);
+    assert(w.controller(gestureId(0))==42);
     assert(w.a[gestureId(0)]==int(HandBloom)&&w.a[gestureId(1)]==int(OriginalHit));
+}
+
+static void checkStrikePanel(){
+    using foundry::Contact;
+    using foundry::Areas;
+    Workshop w;
+    foundry::Pose camera;
+    auto click=[&](ui::Rect r){return w.stageControl(camera,r.cx(),r.cy());};
+    // Editor-only fields must never be passed to the host parameter callback.
+    auto type=[&](unsigned key){w.type(key,[](int,float){assert(false);});};
+    auto& panel=w.strikes;
+    auto& target=panel.targets[0];
+    assert(click(ui::bendView)&&target.point.face==Areas::bend);
+    assert(std::abs(camera.yaw-.78539816f)<1e-5&&!w.rack);
+    assert(panel.hit(0,false).point.face==Areas::bend);
+    assert(click(ui::sideView)&&target.point.face==Areas::side);
+    for(int field=0;field<3;field++){
+        auto dial=ui::strikeDial(field);
+        assert(click(dial.knob)&&panel.drag==field);
+        assert(panel.move(dial.knob.cy()+170)&&target.value(field)==(field==2?1:0));
+        assert(panel.move(dial.knob.cy()-170)&&target.value(field)==127);
+        panel.drag=-1;
+        assert(click(dial.value));type('6');type(27);
+        assert(!w.input.active()&&target.value(field)==127);
+        assert(click(dial.value));type('2'+field);type('0');type(13);
+        assert(!w.input.active()&&target.value(field)==20+field*10);
+    }
+    assert(target.preview&&!w.contacts[0].face&&w.a[gestureId(0)]==0);
+    assert(!click(ui::strikeButton)&&w.pianoAt(ui::strikeButton.cx(),ui::strikeButton.cy())==-1);
+    auto hit=panel.hit(0,false);
+    assert((hit.point==Contact{Areas::side,20,30}));
+    assert(hit.action==2&&hit.velocity==40&&!target.preview);
+    assert(panel.hit(0,true).action==1);
+    w.rack=true;
+    auto lip=w.tap({5,{Areas::front,109,2}},true);
+    assert(w.bell==1&&lip.action==8&&lip.velocity==112);
+    assert(panel.hit(1,false).action==5&&panel.targets[1].point==lip.point);
+    assert(panel.hit(0,false).pack()==hit.pack());
+    auto write=[&](int i,float v){w.a[i]=v;};
+    w.page=16;
+    auto badge=ui::gestureBadge;
+    assert(w.click(badge.cx(),badge.cy(),true,write));
+    for(int key:{'4','5','\r'})w.type(key,write);
+    assert(w.controller(gestureId(1))==45);
+    assert(w.click(badge.cx(),badge.cy(),true,write));w.type(127,write);
+    assert(w.controller(gestureId(1))==26);
+}
+
+static void checkMidiTake(){
+    using foundry::Areas;
+    Workshop w;
+    w.take={{0,0,110,{Areas::front,12,34}}, {0,5,111,{Areas::bend,29,41}},
+            {0,10,112,{Areas::side,101,93}}, {0,15,113,{}}};
+    auto bytes=w.midiFile(true);
+    const unsigned char start[]={
+        0,177,104,0,   0,177,102,12,  0,177,103,34, 0,145,60,110,
+        0,178,104,64,  0,178,102,29,  0,178,103,41, 0,146,65,111,
+        0,179,104,127, 0,179,102,101, 0,179,103,93, 0,147,70,112,
+        0,144,75,113
+    };
+    assert(bytes.size()>29+sizeof start);
+    assert(std::equal(std::begin(start),std::end(start),bytes.begin()+29));
+    assert(!w.midiFile(false).empty());
+}
+
+static void checkContact(){
+    Workshop w;
+    foundry::Pose p;
+    w.contacts[0]={foundry::Areas::front,64,3};
+    w.contacts[1]={foundry::Areas::side,64,100};
+    w.a[gestureId(1)]=GlancingEdge;
+    w.scene(p);
+    assert(p.lip==1&&p.slide>0);
+    assert(w.group[1].lip==0&&w.group[1].slide==0);
+    w.a[gestureId(0)]=HandBloom;
+    w.scene(p);
+    assert(p.bloom&&p.lip==1);
+    w.contacts[0]={};
+    w.contacts[1]={};
+    w.scene(p);
+    assert(p.bloom&&p.lip==0);
+    assert(w.group[1].lip==1&&w.group[1].slide==1);
 }
 
 static void checkButtons(){
@@ -149,6 +224,9 @@ static void checkButtons(){
 
 int main(){
     checkPiano();
+    checkContact();
+    checkStrikePanel();
+    checkMidiTake();
     checkButtons();
     Workshop w;
     w.a[slotsId]=maxSlots;
@@ -178,8 +256,22 @@ int main(){
     for(int j=0;j<3;j++){
         auto tab=ui::gestureTab(j);
         assert(w.click(tab.cx(),tab.cy(),true,write)&&w.page==14+j);
-        assert(w.click(ui::gestureSelect.cx(),ui::gestureSelect.cy(),true,write));
-        assert(w.a[gestureId(2)]==j+1);
+        int x=ui::gestureSelect.cx(),y=ui::gestureSelect.cy(),id=gestureId(2);
+        if(j==0){
+            assert(w.click(x,y,true,write)&&w.a[id]==int(HandBloom));
+            assert(w.click(x,y,true,write)&&w.a[id]==int(OriginalHit));
+        }else if(j==1){
+            assert(!w.click(x,y,true,write)&&w.a[id]==int(OriginalHit));
+        }else for(int mode=1;mode<=7;mode++){
+            assert(w.click(x,y,true,write)&&w.a[id]==mode%7);
+            if(!hasBloom(mode%7)){
+                w.page=14;
+                assert(w.click(x,y,true,write)&&hasBloom(int(w.a[id])));
+                assert(w.click(x,y,true,write)&&w.a[id]==mode%7);
+                w.page=16;
+            }
+        }
+        assert(w.a[gestureId(0)]==int(OriginalHit));
     }
     w.learn=-2;
     assert(w.click(794,ui::row(4).cy(),true,write));

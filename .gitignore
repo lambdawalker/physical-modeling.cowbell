@@ -22,6 +22,8 @@ kit[0-9]*.txt
 !/Demos/Materials.wav
 !/Demos/Hand-Bloom.wav
 !/Demos/Hand-Bloom.mid
+!/Demos/Surface-XY.mid
+!/Demos/Surface-XY.wav
 !/Demos/Reference-bells.wav
 !/Demos/Classic-before-after.wav
 !/Demos/Salsa-phrases.mid

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+// Panel.hpp is included inside DPF below. Declare the shared pm namespaces globally.
+#include "vendor/pulso/common/include/pm/midi/file.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include <vector>
 #ifdef FOUNDRY_PORTABLE_UI
@@ -100,7 +102,13 @@ class Editor final : public UI {
     bool threeD=true,dragging=false,rotated=false,dirty=true,available=false;
     float strength=0;
     void parameterChanged(uint32_t i,float v) override {
-        if(i>=total)return;
+        if(i>=total){
+            if(i<total+maxSlots){
+                wk.contacts[i-total]=Contact::unpack(unsigned(std::lround(v)));
+                dirty=true;
+            }
+            return;
+        }
         if(discrete(i))v=clean(i,v);
         if(wk.a[i]==v)return;
         wk.a[i]=v;
@@ -110,7 +118,9 @@ class Editor final : public UI {
             if(i>=gestureStart||i<cpuMeter||i==slotsId||(i>=extraParts&&i<extraGrid)||wk.page>=12||wk.compact)repaint();
             return;
         }
-        if(fieldOf(i)==5&&v)wk.strike(slotOf(i),unsigned(v));
+        // DPF reports hit and contact meters separately. Record them together
+        // after this batch of parameter callbacks has reached the editor.
+        if(fieldOf(i)==5&&v)pending[slotOf(i)]=unsigned(v);
         if(slotOf(i)!=wk.bell){
             if(threeD&&wk.rack&&(fieldOf(i)!=39||wk.view==2))dirty=true;
             return;
@@ -172,7 +182,7 @@ class Editor final : public UI {
         if(focus)return;
         if(knob>=0)editParameter(knob,false);
         if(wk.micDrag>=0)for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,false);
-        knob=wk.micDrag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
+        knob=wk.micDrag=wk.strikes.drag=-1;wk.pianoDrag=Workshop::idle;dragging=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
@@ -190,7 +200,11 @@ class Editor final : public UI {
         return true;
     }
     int lastCC=0;
+    unsigned pending[maxSlots]{};
     void uiIdle() override {
+        for(int b=0;b<maxSlots;b++)if(pending[b]){
+            wk.strike(b,pending[b]);pending[b]=0;
+        }
         wk.dragFile.poll();
         if(lastCC!=int(wk.a[ccMeter])){
             lastCC=int(wk.a[ccMeter]);wk.receive(lastCC,[&](int i,float v){
@@ -215,28 +229,26 @@ class Editor final : public UI {
         float v=wk.turned(knob,y);
         wk.a[knob]=v;preview();setParameterValue(knob,v);repaint();
     }
-    // Pick the nearest projected triangle.
-    int pick(int x,int y){
-        Mesh mesh;mesh.build(pose);
-        float best=1;int hit=-1;
-        for(unsigned i=0;i<mesh.triangles.size();i+=3){
-            auto a=mesh.triangles[i],b=mesh.triangles[i+1],c=mesh.triangles[i+2];
-            float dx=x-ui::stage.cx()-a.x,dy=ui::stage.cy()-y-a.y;
-            float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-            if(fabsf(det)<.001f)continue;
-            float u=(dx*(c.y-a.y)-dy*(c.x-a.x))/det;
-            float v=(dy*(b.x-a.x)-dx*(b.y-a.y))/det;
-            float depth=a.z+u*(b.z-a.z)+v*(c.z-a.z);
-            if(u<0||v<0||u+v>1||depth>=best)continue;
-            best=depth;
-            hit=mesh.articulation(i);
-        }
-        return hit;
+    void audition(SurfaceStrike stroke){
+        values=wk.values();active=-1;preview();
+        char word[16];snprintf(word,sizeof word,"%u",stroke.pack());
+        setState("surfaceStrike",word);
+        wk.contacts[wk.bell]=stroke.point;
+        animate(stroke.action%5,stroke.velocity);
+    }
+    void toggleModel(){
+        threeD=!threeD;
+#ifndef FOUNDRY_PORTABLE_UI
+        if(threeD)renderer.open();else renderer.close(&viewport);
+#endif
+        dragging=false;active=-1;pose.hit=pose.vibration=pose.wavePower=pose.flash=0;
+        preview();dirty=true;repaint();
     }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         auto write=[&](int i,float v){commit(i,v);};
         if(!e.press){
+            if(wk.strikes.drag>=0){wk.strikes.drag=-1;return true;}
             if(wk.pianoDrag!=Workshop::idle){
                 int n=wk.endPianoDrag(x,y,write);
                 if(n>=0)playKey(n);
@@ -248,15 +260,18 @@ class Editor final : public UI {
             }
             if(knob>=0){editParameter(knob,false);knob=-1;}
             if(dragging&&!rotated&&ui::stage.contains(x,y)){
-                int hit=pick(x,y);
-                if(hit>=0&&hit<phraseBase){
-                    if(wk.rack){
-                        wk.bell=hit/5;wk.clampSelection();hit%=5;values=wk.values();active=-1;preview();
-                    }
-                    play(e.button==3?(hit==0?3:1):hit);
-                }
+                auto hit=wk.pick(pose,x,y);
+                if(hit.point.face)audition(wk.tap(hit,e.button==3));
             }
             dragging=false;return true;
+        }
+        if(wk.stageControl(pose,x,y)){
+            if(!threeD&&ui::strikePanel.contains(x,y))toggleModel();
+            dirty=true;repaint();return true;
+        }
+        if(!wk.picking&&ui::strikeButton.contains(x,y)){
+            if(!threeD)toggleModel();
+            audition(wk.strikes.hit(wk.bell,e.button==3));return true;
         }
         if(wk.click(x,y,threeD,write,e.button==3)){
             values=wk.values();active=-1;pose.hit=pose.flash=pose.wavePower=pose.vibration=0;
@@ -271,14 +286,7 @@ class Editor final : public UI {
             pose.vibrate=!pose.vibrate;
             pose.vibration=0;dirty=true;repaint();return true;
         }
-        if(ui::model.contains(x,y)){
-            threeD=!threeD;
-#ifndef FOUNDRY_PORTABLE_UI
-            if(threeD)renderer.open();else renderer.close(&viewport);
-#endif
-            dragging=false;active=-1;pose.hit=pose.vibration=pose.wavePower=pose.flash=0;
-            preview();dirty=true;repaint();return true;
-        }
+        if(ui::model.contains(x,y)){toggleModel();return true;}
         if(!threeD){
             int pad=wk.flatPad(x,y,e.button==3);
             if(pad>=0)play(pad);
@@ -288,7 +296,7 @@ class Editor final : public UI {
             pose.resetView();dirty=true;repaint();return true;
         }
         if(ui::stage.contains(x,y)){
-            int item=pick(x,y);
+            int item=wk.pick(pose,x,y).item;
             if(item>=100){
                 wk.bell=wk.micDrag=item-100;wk.clampSelection();values=wk.values();wk.page=9;
                 for(int j:{32,33})editParameter(baseFor(wk.micDrag)+j,true);
@@ -307,10 +315,18 @@ class Editor final : public UI {
             }
             downX=x;downY=y;dirty=true;repaint();return true;
         }
+        if(wk.strikes.move(y)){dirty=true;repaint();return true;}
         if(wk.movePiano(x)){repaint();return true;}
         if(wk.hover(x,y))repaint();
         if(knob>=0){change(y);return true;}
-        if(!dragging)return false;
+        if(!dragging){
+            auto old=wk.pointer;
+            if(wk.aim(pose,x,y,threeD)){
+                if(old.point.face!=wk.pointer.point.face||old.item!=wk.pointer.item)dirty=true;
+                repaint();return true;
+            }
+            return false;
+        }
         if(!rotated&&abs(x-downX)+abs(y-downY)<4)return true;
         rotated=true;
         pose.yaw+=(x-downX)*.012f;
@@ -321,6 +337,7 @@ class Editor final : public UI {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         if(wk.scrollPiano(x,y,e.delta.getX()?e.delta.getX():e.delta.getY())){repaint();return true;}
         if(!threeD||wk.picking||!ui::stage.contains(x,y))return false;
+        wk.pointer={};
         pose.zoom=std::clamp(pose.zoom+float(e.delta.getY())*.07f,.55f,1.65f);
         dirty=true;return true;
     }

@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   packages:
-    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@3ed49056daca6a571d5228c0834165e9beddcb73
+    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@3d436111a38d489223c40458fb58f217052f756d
     with:
       product: Foundry
       slug: foundry
@@ -38,3 +38,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         working-directory: dist
         run: ../scripts/publish-release.sh "$GITHUB_REF_NAME"
+
+  native-linux:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and launch from a fresh Linux checkout
+        env:
+          PYTHON: /usr/bin/python3
+          SDL_AUDIODRIVER: dummy
+          SDL_VIDEODRIVER: dummy
+        run: |
+          ./scripts/linux/setup.sh --install
+          ./scripts/linux/build.sh all
+          ./scripts/linux/run.sh --test

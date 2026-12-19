@@ -4,12 +4,27 @@
 #include "Engine.hpp"
 #include "vendor/pulso/common/include/pm/midi/order.hpp"
 #include <cstdio>
+#include <charconv>
+#include <cstring>
 START_NAMESPACE_DISTRHO
 class Foundry final : public Plugin {
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Foundry():Plugin(total,0,0){}
+    // Extra output meters are appended outside the kit/automation layout.
+    Foundry():Plugin(total+maxSlots,0,0){}
+    // DPF's VST3 editor forwards state messages but only persists registered
+    // keys. No state slots are registered for these one-shot auditions.
+    void setState(const char* key,const char* value) override {
+        if(std::strcmp(key,"surfaceStrike")!=0)return;
+        unsigned word=0;
+        const auto end=value+std::strlen(value);
+        auto parsed=std::from_chars(value,end,word);
+        if(parsed.ec!=std::errc{}||parsed.ptr!=end)return;
+        auto event=foundry::SurfaceStrike::unpack(word);
+        if(event.point.face&&event.action<phraseBase&&event.action%5!=4&&event.velocity)
+            engine.auditions.push(event);
+    }
     const char* getLabel() const override {return "Foundry";}
     const char* getMaker() const override {return "Foundry";}
     const char* getLicense() const override {return "MIT";}
@@ -25,8 +40,16 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override {
-        auto k=spec(i);
         char name[80],symbol[80];
+        if(i>=total){
+            snprintf(name,sizeof name,"Bell %u contact",i-total+1);
+            snprintf(symbol,sizeof symbol,"contact_%u",i-total+1);
+            a.name=name;a.symbol=symbol;
+            a.hints=kParameterIsOutput|kParameterIsHidden;
+            a.ranges.min=0;a.ranges.max=foundry::Contact::maxCode;a.ranges.def=0;
+            return;
+        }
+        auto k=spec(i);
         if(i>=gestureStart){
             int b=(i-gestureStart)/gestureFields+1;
             snprintf(name,sizeof name,"Bell %d %s",b,k.name);

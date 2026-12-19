@@ -100,7 +100,36 @@ and briefly displays the bell and articulation over the instrument.
 In a DAW, keyboard shortcuts depend on the host passing letters to the editor.
 
 Use the cube icon in the viewport for a lightweight two-pad view. Right-click either pad for a muted stroke.
-Click the rim or body to play. Right-click for muted strokes.
+Choose Front, Bend or Side beside the keyboard. Drag the three knobs
+or click a value and press Enter after typing a number. X and Y run from
+0 to 127. Velocity runs from 1 to 127. The teal ring previews your aim.
+Click Strike to play that point. Right-click Strike for a muted hit.
+
+Hover over the shell to highlight a playable area in teal. Click to strike.
+Bend covers the entire curve between the two flats. Keep Y steady to move
+around it. Front X 0 meets Bend X 127. Bend X 0 meets Side X 127.
+Right-click to mute. The point becomes the next Strike target for this bell.
+The amber ring follows the last hit as the camera rotates. The editor keeps
+each bell's targets and velocity separate from MIDI input and kit settings.
+Show kit restores the rack. The back, loop, stand and inside are outside
+the working area.
+
+Send CC102 for X (0 left, 127 right in the face view), CC103 for Y (0 mouth,
+127 crown) and CC104 for Front (0-42), Bend (43-84) or Side (85-127).
+Any of the three enables XY. Each channel starts at Front X 64, Y 64.
+Live takes write 0, 64 and 127 for Front, Bend and Side respectively.
+The MIDI note selects the bell as usual. Use the same channel for the note
+and its position controls. The controls stay set for subsequent notes.
+Changes affect future strikes. Rebounds keep the original point. CC20 returns
+the channel to classic placement and sets its usual position. CC121 resets aim.
+MIDI Learn overrides factory assignments. A mouse hit leaves MIDI aim alone.
+
+In XY the point replaces Classic position and its variation. Use note velocity
+for strength, CC1 for grip and CC21 for angle as usual. Mouth and body notes
+share the position response at the same coordinates. Muted notes still damp
+the shell. The built-in phrases and step patterns use classic placement.
+Live MIDI takes write area, X and Y before each positional note. They use
+channels 2-14 for bells 1-13 and keep classic hits on channel 1.
 Drag to rotate and scroll to zoom. Escape exits.
 Connect MIDI devices before starting. Linux also exposes an ALSA
 sequencer input when available. Audio uses the system default output.
@@ -109,18 +138,17 @@ software depth buffer for the standalone viewport.
 Windows is unsigned. The Mac app is ad hoc signed and unnotarized.
 ## Hand Bloom and edge strikes
 
-The Articulation knob beside the piano selects one of seven gestures for
-the current bell. Turn the knob, type the index or step with the arrows.
-It shares the Gesture setting on Hand Bloom, Edge and Contact and follows CC26.
+In any area, click near the open end and work up the wall. The lip
+sound fades as the stick moves out of reach. A larger or more tilted stick
+can catch the edge farther up the wall. On Edge, set Edge proximity to zero
+for a wall-only strike or raise it to blend in the lip where the stick touches
+it. Angle and tangential velocity shape the scrape. A flexible stick can
+make a second contact near the lip. These decisions are automatic in XY.
 
-Select Bell 1. Move Articulation to Hand Bloom and open Hand Bloom in the
-header. Set Grip to 90%, Opening duration to 100 ms,
-Release delay to 0 and Final grip to 5%. Play R for a muted mouth hit. Compare
-with Original, then repeat with a shorter opening on a fast-decaying bell.
-The new gestures use the existing five notes for each slot. T always chokes.
-The three header buttons open settings. The selector arms a gesture for the
-next strike. Click the left arrow or right-click to step backwards.
-An amber line under a header button shows which part of the gesture is armed.
+Select Bell 1, open Hand Bloom in the header and switch it on. Set Grip to
+90%, Opening duration to 100 ms, Release delay to 0 and Final grip to 5%.
+Play R for a muted mouth hit, then switch Hand Bloom off and compare. Try a
+shorter opening on a fast-decaying bell. T always chokes Bell 1.
 
 Hand Bloom relaxes grip and the contact mute while the existing shell rings.
 It cannot restore lost energy. Grip (CC1) is the initial pressure. Moving it
@@ -129,30 +157,31 @@ pressure and curve on Hand Bloom. Finger contact area adjusts absorption.
 Release variation uses the full 1–1000 ms range on each strike.
 Finger release on Mount still describes the support.
 
-On Edge, adjust proximity from the normal stroke to the lip. Compare Q with
-Direct edge and Glancing edge. Use speed, angle, radius, wear, local stiffness
-and tip, shoulder or shaft contact to change the attack. Double contact adds
-a closely spaced impulse on the neighboring surface within a single hit.
-On Contact, adjust hand position, stick flex, rebound, friction, double
-sensitivity and glancing contact. Rebound is a separate later strike.
-Automatic uses strike position, angle, speed, flex and contact geometry to
-blend the two regions and decide whether the stick makes a second contact.
-These are experimental models. The gesture coefficients are estimates.
+For classic notes, open Contact and cycle Classic gesture. Use the left arrow
+or right-click to step backwards. Compare Q with Direct edge, Glancing edge
+and Double contact. Automatic uses the Classic position control.
+Edge adjusts radius, wear, local stiffness and tip, shoulder or shaft contact.
+Contact adjusts hand position, stick flex, rebound, friction, double sensitivity
+and glancing contact. Rebound is a separate later strike. These are
+experimental models. The gesture coefficients are estimates.
 
 Default MIDI controls use channel 1 for Bell 1 through channel 13 for Bell 13.
 CC22 sets opening duration (1–1000 ms), CC23 delay (0–500 ms), CC24 final grip
 (0–100%). CC25 selects linear (0–42), exponential (43–85) or S-curve (86–127).
-CC26 selects a gesture. Send it and the grip before the note.
+CC105 sets tangential velocity (0–100%). CC26 selects a classic gesture.
+Send the controls on the bell's channel before the note.
 
       0–19   Original                 20–39    Direct edge
      40–59   Glancing edge            60–79    Double contact
      80–99   Hand Bloom              100–119   Edge + Bloom
     120–127  Automatic
 
-Use Edge + Bloom to automate proximity and hand opening together.
-Select Original or send CC26 zero to return to normal playing.
+The Hand Bloom switch uses the existing Gesture parameter. Hand Bloom and
+Edge + Bloom enable release for both classic and XY strikes. CC26 cannot
+force a lip hit in XY. To return to classic placement send CC20 or CC121,
+then choose Original or send CC26 zero for the original gesture.
 Assignments in More > System > MIDI learn override factory controls.
-To reserve CC22–26 for another purpose, switch Gesture CCs off on Contact.
+Switch Gesture CCs off on Contact to free CC22–26 and CC105 for this bell.
 New kits save the gesture controls per bell. Older kits load with Original.
 The example MIDI file uses the default controls and note layout on Bell 1.
 
@@ -164,7 +193,7 @@ The bells tilt 45 degrees toward the player from the top mounting posts. The mic
 
 Use the numbered buttons along the top to select a bell for editing and playing. Each keeps its own profile, shell, mallet, microphone and mixer settings.
 
-- Play pairs each base setting with its variation. Grip changes damping. Raise Grip and move Hand position on Mallet to hear which modes the hand absorbs. CC20 sets strike position (0–100%), CC21 sets mallet angle (0–55 degrees), and CC1 sets grip (0–100%). Send values 0–127 on the channel matching the bell number (1–13). Strike position and angle apply to the next strike. Grip also changes the current ring. MIDI Learn assignments take precedence for their controller across all channels. CC64 and channel pressure still add grip across the kit. Poly pressure targets a bell by note. Release pressure to let the next stroke ring freely.
+- Play pairs each base setting with its variation. Grip changes damping. Raise Grip and move Hand position on Mallet to hear which modes the hand absorbs. CC20 sets Classic position (0–100%), CC21 sets mallet angle (0–55 degrees), and CC1 sets grip (0–100%). Send values 0–127 on the channel matching the bell number (1–13). Strike position and angle apply to the next strike. Grip also changes the current ring. MIDI Learn assignments take precedence for their controller across all channels. CC64 and channel pressure still add grip across the kit. Poly pressure targets a bell by note. Release pressure to let the next stroke ring freely.
 - Shell changes material, thickness, stiffness, surface wear and three dimensions. Try widening the mouth while repeating an open stroke. Pitch and shape change together. Groove also has a per-bell nonlinearity control for hard hits.
 - Mallet combines wood, rubber, nylon or felt with mass, diameter, hardness and wear. Rebound adds a weaker delayed strike. Set it to zero for one clean contact.
 - Player applies to the kit. Each bell keeps its own stroke history. Try repeating Q at 0% and 100% Alternation. The second setting alternates a strong stroke near the mouth with a lighter stroke farther back, even after pauses. Chokes and rebounds leave the order alone.

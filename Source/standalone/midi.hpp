@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Native callbacks only queue short MIDI events for the UI thread.
-void postNote(int note,int velocity){
+void postNote(int note,int velocity,int channel=0){
     if(!velocity)return;
     SDL_Event ev{};
     ev.type=SDL_USEREVENT;
-    ev.user.code=note*128+velocity;
+    ev.user.code=((channel&15)<<14)|(note<<7)|velocity;
     SDL_PushEvent(&ev);
 }
 void postControl(int s,int k,int v){
@@ -16,7 +16,7 @@ void postControl(int s,int k,int v){
 static std::vector<HMIDIIN> inputs;
 void CALLBACK incoming(HMIDIIN,UINT msg,DWORD_PTR,DWORD_PTR data,DWORD_PTR){
     if(msg==MIM_DATA&&((data&240)==176||(data&240)==208||(data&240)==160))postControl(data,data>>8,data>>16);
-    if(msg==MIM_DATA && (data&240)==144)postNote((data>>8)&127,(data>>16)&127);
+    if(msg==MIM_DATA && (data&240)==144)postNote((data>>8)&127,(data>>16)&127,data&15);
 }
 void openMidi(){
     for(UINT i=0;i<midiInGetNumDevs();i++){
@@ -42,7 +42,7 @@ void incoming(const void* list,void*,void*){
             auto status=data[i++];
             if(status<128 || status>=240)continue;
             unsigned len=(status&224)==192?1:2;
-            if((status&240)==144 && i+1<n)postNote(data[i],data[i+1]);
+            if((status&240)==144 && i+1<n)postNote(data[i],data[i+1],status&15);
             if(i+len<=n&&((status&240)==176||(status&240)==208||(status&240)==160))
                 postControl(status,data[i],len==2?data[i+1]:0);
             i+=len;
@@ -95,7 +95,7 @@ void openMidi(){
 void pollMidi(){
     snd_seq_event_t* e;
     if(seq)for(int i=0;i<128&&snd_seq_event_input(seq,&e)>=0;i++){
-        if(e->type==SND_SEQ_EVENT_NOTEON)postNote(e->data.note.note,e->data.note.velocity);
+        if(e->type==SND_SEQ_EVENT_NOTEON)postNote(e->data.note.note,e->data.note.velocity,e->data.note.channel);
         if(e->type==SND_SEQ_EVENT_CONTROLLER)postControl(176|(e->data.control.channel&15),e->data.control.param,e->data.control.value);
         if(e->type==SND_SEQ_EVENT_CHANPRESS)postControl(208,e->data.control.value,0);
         if(e->type==SND_SEQ_EVENT_KEYPRESS)postControl(160,e->data.note.note,e->data.note.velocity);

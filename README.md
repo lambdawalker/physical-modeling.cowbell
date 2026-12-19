@@ -4,11 +4,11 @@ A physically modeled salsa cowbell instrument. Build a rack of up to 13 bells, p
 
 [Player guide](https://lambdawalker.github.io/physical-modeling.cowbell/) · [Releases](https://github.com/lambdawalker/physical-modeling.cowbell/releases) · [Builds](https://github.com/lambdawalker/physical-modeling.cowbell/actions/workflows/release.yml)
 
-![Foundry showing four bells and MIDI controls](Screenshots/Viewport.png)
+![Foundry showing four bells, the XY knobs and the shared Pulso keyboard](Screenshots/Viewport.png)
 
 ## Editing controls
 
-The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Click the articulation name to hear the selected slot.
+The top bar shows the full preset name and an abbreviation on each numbered slot. Use the wheel over the slots or click the arrows at the ends to reach all 13. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Click **Strike** beside the keyboard to hear the selected bell at the chosen point.
 
 Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
 
@@ -36,11 +36,17 @@ Windows Setup is unsigned. The Mac installer and bundles are ad hoc signed and u
 
 Press **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Try **N** for a two-bell phrase. Select a numbered position, then click the profile name to choose from 35 shells. The picker and arrows follow alphabetical order, with ES-8 before ES-10. Saved kits keep their original profile numbers. The [full control reference](Source/standalone/PLAY.txt) covers MIDI, kit files and the step editor.
 
+To try [XY strikes](#playing-by-position), choose **Front**, **Bend** or **Side** and click the shell. For a local build, see [Linux development](#native-linux-development).
+
 ### Hand Bloom and edge strikes
 
-When the rack extends beyond the piano, drag the keys or the scroll bar horizontally. Selecting a numbered bell brings its keys into view. The six keys before middle C play the salsa phrases.
+The shared Pulso keyboard shows six phrase keys followed by five keys per bell. Drag the keys or scroll bar to move across a large rack. Selecting a numbered bell brings its keys into view.
 
-On Bell 1, move the **Articulation** knob beside the piano to **Hand Bloom**. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Try **Q** with **Direct edge**, **Glancing edge** and **Double contact**. Select **Original** to return to the usual strokes. **T** always chokes Bell 1.
+For a lip hit, choose **Front**, **Bend** or **Side** and click close to the open end. Move up the wall and listen as the edge sound fades. **Edge** adjusts the stick angle and sliding speed. **Contact** adjusts flex, friction and sensitivity to a second impact.
+
+To hear the hand release, select Bell 1, open **Hand Bloom** and switch it on. Set Grip to 90% and press **R**. The fingers let go over 100 ms, leaving the remaining vibration to ring. Switch it off and compare. **T** always chokes Bell 1.
+
+For keyboard strokes and classic MIDI, **Contact → Classic gesture** still offers all seven CC26 choices. Try **Q** with Direct edge, Glancing edge and Double contact. The original parameter IDs and kit values are unchanged.
 
 [Listen to the eight strikes](Demos/Hand-Bloom.wav) individually, then together at 0:08. [Drag the one-bar MIDI example](Demos/Hand-Bloom.mid) into a track with Foundry 3.4.0 or later. Use Bell 1 with the default controller map and keep the CC events. The example changes grip and gesture on each eighth note. It resets both to zero at the bar line.
 
@@ -55,11 +61,11 @@ On Bell 1, move the **Articulation** knob beside the piano to **Hand Bloom**. Se
 Clone with submodules to get DPF, Pugl, bgfx, bx and bimg at their pinned revisions.
 
 ```sh
-git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling.cowbell.git
-cd physical-modeling.cowbell
+git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling.pulso.cowbell.git
+cd physical-modeling.pulso.cowbell
 ```
 
-On Ubuntu 24.04 x86-64, install the packages listed in [the build job](.github/workflows/release.yml) and put `uv` on PATH. To build only the Linux VST3 instruments use `make -C Source -j2 vst3` and `make -C Source -j2 MULTI=1 vst3`. Both bundles land in `bin/`.
+For local testing, use the [native Linux scripts](#native-linux-development). For the full release build on Ubuntu 24.04 x86-64, install the packages listed in the pinned [build job](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/03bd7de9ac14ba9231231f92912f09c51ebe1a3c/.github/workflows/build-vst.yml) and put `uv` on PATH.
 
 For all platforms, start with an empty dependency directory. The Linux build uses Zig for the standalone cross-builds and MinGW-w64 for the Windows VST3s.
 
@@ -72,6 +78,65 @@ packaging/linux-windows.sh
 ```
 
 The build checks controller routing, strikes, kits and knob ranges. It also compares stereo renders for 93 controls and measures alternating strikes on all 35 profiles. The reference tests check the main mouth and body frequencies, block size independence and imported model priority. Run `scripts/test.sh` again after changing DSP code. Run `make -C Source render-test` in a graphical session to exercise the shared renderer. To build the Mac installer, copy the generated universal ZIP in `dist/` and `Source/standalone/{font,mesh}.inc` to the same paths in a macOS checkout with submodules. Run `packaging/macos.sh` with Xcode installed. This builds universal VST3s and the installer. Windows and macOS plug-in editors share the standalone software renderer and display it through OpenGL. The Linux editor uses Cairo and bgfx.
+
+## Native Linux development
+
+Run these commands from a checkout. The scripts initialize the pinned submodules and keep build products inside the repository. On Ubuntu 24.04 or Debian, the setup command is the only step that installs system packages.
+
+```sh
+./scripts/linux/setup.sh --install  # once, if dependencies are missing
+./scripts/linux/run.sh              # build if needed, then open Foundry
+./scripts/linux/test.sh --smoke     # DSP, UI, and a dummy-device launch
+./scripts/linux/build.sh vst3       # stereo and Multi, then load-check both
+```
+
+See [Linux build options](scripts/linux/README.md) for dependencies, paths and the headless tests.
+
+## Playing by position
+
+Choose **Front**, **Bend** or **Side** beside the keyboard to face the selected bell. Drag **X**, **Y** and **Velocity** up or down, or click a number and type it. The teal ring previews your aim. Click **Strike** for an open hit or right-click it for a muted one. Try X 64, Y 5 and velocity 105, then raise Y to 95 and compare.
+
+You can also click the shell directly. The area under the crosshair turns teal. The amber ring marks the last XY hit and the knobs remember the point for a repeat. Each bell has its own audition settings for this editor session. These controls leave incoming MIDI, host automation and saved kits alone. **Classic position** and its variation apply to keyboard and classic MIDI strokes.
+
+Drag to rotate, scroll to zoom and use **Show kit** to return to the rack. The broad front, the rounded bend and the flat left side each have the full X range. Y follows the same height on all three. The loop, interior, rear and stand stay outside the playing area.
+
+![The rounded bend highlighted under the pointer, with the previous hit shown in amber](Screenshots/ES15.png)
+
+To play across the fold, hold Y steady. Start at Front X 64, move down to X 0, switch to Bend X 127 and sweep to X 0. Continue on Side from X 127. Each pair of touching endpoints describes the same physical point and gives the same excitation. Turn off variation for a repeatable comparison.
+
+| Input | Meaning |
+| --- | --- |
+| CC102 | X from 0 to 127, left to right in the chosen area view |
+| CC103 | Y from 0 at the mouth to 127 just below the clamp |
+| CC104 | 0–42 Front, 43–84 Bend, 85–127 Side |
+| Note On | Use the existing note map to choose the bell and stroke. Velocity 1–127 sets strength. |
+| CC20 or CC121 | Return this channel to the classic position model. CC20 also sets its original position control. |
+
+Live MIDI takes write CC104 values 0, 64 and 127 for Front, Bend and Side. If you automated the earlier two-area build, use 0 for Front and 127 for Side. Values 43–84 now select Bend. Side X covers only the flat part of the wall.
+
+Any of the three XY controllers enables positional playing. Missing coordinates start at 64 and the default face is front. The next note on the **same MIDI channel** captures the current point. Each of the 16 channels keeps its own position until you change it or reset it. MIDI Learn takes precedence. Mouse strikes do not change MIDI aim.
+
+In XY, the stick automatically catches the rolled lip when it is close enough. Stick diameter, tilt, edge radius and shell length determine how far up the wall this happens. **Edge proximity** scales the effect. Set it to zero to disable lip contact. A glancing or second contact can occur only within reach of the lip. CC26 can still enable hand release in XY with Hand Bloom or Edge + Bloom.
+
+Use the bell number as the MIDI channel for CC1 (grip), CC21 (angle) and CC105 (tangential velocity). These controls belong to the bell. XY coordinates belong to the incoming note channel. For example, send CC105 on channel 1 to adjust Bell 1 even when you play its notes on channel 10.
+
+[Listen to nine strikes](Demos/Surface-XY.wav) or [open the same MIDI sequence](Demos/Surface-XY.mid) in a DAW. The render uses the Original profile at 48 kHz, note 60, velocity 105 and zero variation. It preserves the natural level differences. Start with a fresh instance and keep both MIDI channels and all controllers.
+
+| Start | Area | X | Y |
+| --- | --- | --- | --- |
+| 0 s | Classic placement | — | — |
+| 1 s | Front, near mouth | 64 | 8 |
+| 2 s | Bend, near mouth | 64 | 8 |
+| 3 s | Side, near mouth | 64 | 8 |
+| 4 s | Front | 64 | 95 |
+| 5 s | Bend, near Front | 111 | 95 |
+| 6 s | Bend, center | 64 | 95 |
+| 7 s | Bend, near Side | 16 | 95 |
+| 8 s | Side | 64 | 95 |
+
+Every hit and rebound drives the same 16 ringing modes. On the bend the contact normal rotates between the signed front and side mode shapes. The center of the fold uses up to 35% more effective contact stiffness, shortening the impact pulse by about 14%. This is a modeling assumption. The profiles do not include measured responses at each location.
+
+[Pulso Common](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3d436111a38d489223c40458fb58f217052f756d/docs/Engines.md) supplies the event queue, MIDI file writer, point encoding and strike physics. Foundry defines the playable mesh, controller map, stiffness and modal response. [Playing guide](Source/standalone/PLAY.txt)
 
 ## Repository
 

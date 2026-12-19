@@ -25,6 +25,14 @@ int main(){
         assert(display.screen.h+size.y()*2<=size.h);
         auto color=[&](int x,int y){return display.screen[display.pixel(y)][display.pixel(x)];};
         assert(color(ui::tab(0).x+10,ui::tab(0).cy())==ui::teal);
+        auto piano=w.keyboardLayout();
+        assert(!piano.limit);
+        for(int j:{0,1,6,piano.count-1}){
+            auto k=piano.keys[j].rect;
+            int x=size.localX(size.x()+display.pixel(k.cx()));
+            int y=size.localY(size.y()+display.pixel(k.y+k.h-8));
+            assert(w.pianoAt(x,y)==piano.action(j));
+        }
         for(int j=0;j<7;j++){
             auto knob=ui::playDial(j).knob;
             int x=knob.cx(),y=knob.cy();
@@ -42,6 +50,39 @@ int main(){
             assert(std::find(hit.begin(),hit.end(),100+b)!=hit.end());
         }
     }
+    // Focus each area and round-trip a scaled screen pixel through the
+    // same picker used by SDL, Cairo and the portable plug-in editor.
+    for(auto button:{ui::frontView,ui::bendView,ui::sideView}){
+        auto f=button.x==ui::frontView.x?Areas::front:button.x==ui::bendView.x?Areas::bend:Areas::side;
+        assert(w.stageControl(p,button.cx(),button.cy())&&!w.rack);
+        auto knob=ui::strikeDial(2).knob;
+        assert(w.stageControl(p,knob.cx(),knob.cy()));
+        assert(w.strikes.move(knob.cy()-160)&&w.strikes.targets[0].velocity==127);
+        w.strikes.drag=-1;
+        for(Canvas size:{Canvas{840,600},Canvas{1491,923}}){
+            display.paint(size,w,p,-1,true);
+            Mesh mesh;mesh.prepare(p,true);
+            auto v=Wall(0,p,f).at(mesh.triangles,.5f,.5f);
+            int x=size.localX(size.x()+display.pixel(ui::stage.cx()+v.x));
+            int y=size.localY(size.y()+display.pixel(ui::stage.cy()-v.y));
+            assert(w.aim(p,x,y,true)&&w.pointer.point.face==f);
+            auto hit=w.tap(w.pointer,true);
+            assert(hit.action==1&&hit.velocity==127&&std::abs(hit.point.y-64)<4);
+            w.contacts[0]=hit.point;
+            display.paint(size,w,p,1,true);
+            assert(display.mesh.marks==1&&p.target==hit.point&&p.hovered==f);
+            assert(!w.pick(p,5,5).point.face);
+            auto& target=w.strikes.targets[0];
+            target.set(0,8);
+            display.paint(size,w,p,1,true);
+            assert(display.mesh.marks==2&&p.target==hit.point&&p.preview.x==8);
+            auto repeat=w.strikes.hit(0,true);
+            assert(repeat.point==p.preview&&repeat.velocity==127);
+            display.paint(size,w,p,1,true);
+            assert(display.mesh.marks==1&&!p.preview.face);
+        }
+    }
+    w.rack=true;w.pointer={};p.resetView();
     w.a[slotsId]=maxSlots;w.bell=maxSlots-1;w.clampSelection();
     for(w.page=0;w.page<17;w.page++)display.paint({1120,800},w,p,-1,false);
     w.page=0;

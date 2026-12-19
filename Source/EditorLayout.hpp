@@ -16,12 +16,11 @@ using pm::ui::profileName;
 using pm::ui::playDial;
 using pm::ui::variationSwitch;
 using pm::ui::rowDial;
-using pm::ui::articulationDial;
 using pm::ui::stepDial;
 using Painter=pm::ui::theme::Brush;
 constexpr Rect minusBell{357,15,32,35},plusBell{394,15,32,35};
 constexpr Rect gestureTab(int i){return i==0?Rect{158,90,101,31}:Rect{264+79*(i-1),90,74,31};}
-constexpr Rect gestureSelect{902,73,202,27};
+constexpr Rect gestureSelect{902,73,202,27},gestureBadge{823,75,66,23};
 constexpr Rect viewport{16,73,628,499},stage{28,135,foundry::W,foundry::H};
 constexpr Rect model{32,90,35,31},vibration{71,90,35,31},mode{110,90,35,31};
 constexpr Rect focus{430,93,106,25},resetView{544,93,88,25};
@@ -30,8 +29,13 @@ constexpr Rect caption{stage.cx()-112,stage.y+stage.h-48,224,32};
 constexpr Rect tabs{16,590,1088,40};
 constexpr Rect tab(int j){return {21+j*135,595,132,30};}
 using pm::ui::Piano;
-constexpr Rect articulation=Piano::articulation,fire=Piano::fire;
-constexpr Rect articulationStep(int i){return Piano::step(i);}
+constexpr Rect strikePanel{16,638,260,146};
+constexpr Rect frontView{28,650,54,29},bendView{87,650,54,29},sideView{146,650,50,29},
+               strikeButton{201,650,63,29};
+constexpr pm::ui::Dial strikeDial(int i){
+    int x=65+80*i;
+    return {{x-24,706,48,48},{x-35,754,70,23},{}};
+}
 constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
 constexpr Rect side{660,108,444,464},sideAction{956,73,148,26};
 constexpr Rect row(int j){return {672,122+61*j,420,48};}

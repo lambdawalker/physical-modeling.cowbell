@@ -6,6 +6,7 @@
 #include <algorithm>
 constexpr double pi = 3.141592653589793;
 #include "Controls.hpp"
+#include "Surface.hpp"
 #include "Barrio.hpp"
 #include "Classic.hpp"
 // Spatial order for grip and tangential force along each shell face.
@@ -38,6 +39,7 @@ struct Voice {
     unsigned response=0,ring=0;
     int profile=0,previous=-1;
     unsigned hitCode=0;
+    foundry::Contact point;
     Resonator bank[16];
     double impacts[512][16]={};
     unsigned cursor=0;
@@ -83,6 +85,45 @@ struct Voice {
                 continue;
             }
             damping[i]=note==60?choke:std::exp(-std::max(0.,loss+touch+mountLoss+(fit?fast*fit->modes[i].early:0.))/rate);
+        }
+    }
+    // Approximate signed bending shapes on a tapered wall. Existing profiles
+    // supply the two measured/designed endpoints, not a sampled XY grid.
+    // A narrower side drives the two polarizations differently. Evaluate only
+    // at contact, leaving all previously deposited energy in the same bank.
+    double bodyWeight() const {
+        double y=std::min(1.,point.y/(127.*.72));
+        return y*y*(3-2*y);
+    }
+    void exciteSurface(double angle){
+        const double x=point.x/127.-.5,y=point.y/127.,blend=bodyWeight();
+        const pm::engines::strike::Projection direction(angle);
+        const double turn=(127-point.x)*(pi/2)/127.;
+        const auto* fit=reference();
+        for(int i=0;i<16;++i){
+            double mouth=1.,body=i==0?.055:i<3?.25:.95*bells[profile].bodyGain;
+            if(fit){
+                mouth=fit->modes[i].mouth;body=fit->modes[i].body;
+            }else if(nativeBarrio()){
+                mouth=1.85*barrioModes[i].mouth;body=1.77*barrioModes[i].body;
+            }
+            double order=modeOrder[i];
+            auto wall=[&](double offset,bool side){
+                double across=pi*offset*(.64+.24*order)*(side?.72:1.);
+                double along=pi*y*(.12+.13*(order-1));
+                double phase=(i%2?1:-1)*(.14+.03*order)+(side?.53:0.);
+                double normal=std::cos(across+phase)*std::cos(along);
+                double tangent=std::sin(across+phase)*std::cos(along);
+                double gain=side?(i%2?1.12:.64):1.;
+                return gain*((1-blend)*mouth+blend*body)*direction(normal,.45*tangent);
+            };
+            // Rotate the contact normal between the two edge mode shapes.
+            // Both seams share the exact flat-wall calculation, including sign.
+            if(point.face==foundry::Areas::bend){
+                if(!point.x)coupling[i]=wall(.5,true);
+                else if(point.x==127)coupling[i]=wall(-.5,false);
+                else coupling[i]=wall(-.5,false)*std::cos(turn)+wall(.5,true)*std::sin(turn);
+            }else coupling[i]=wall(x,point.face==foundry::Areas::side);
         }
     }
     void excite(int note,double position,double angle){
@@ -159,6 +200,24 @@ struct Voice {
         }
         damp(lastNote,rate);
     }
+    void prepareContact(double position,double angle,double velocity){
+        if(!point.face){
+            edge.prepare(gesture,ext,position,angle,velocity);
+            return;
+        }
+        // CC26 and the stored kit still choose the classic stroke. For XY the
+        // point and tip geometry determine whether the lip is within reach.
+        // Work on a local copy so a hit never changes host automation.
+        double overlap=foundry::lipOverlap(point,shellSize(p).length,p[20],gesture[lipRadius],angle);
+        if(overlap<=0.)return; // strike() already cleared the previous contact
+        float contact[gestureFields];
+        std::copy_n(gesture,gestureFields,contact);
+        contact[gestureMode]=AutomaticEdge;
+        contact[edgeDepth]*=overlap;
+        // Proximity already includes distance. Use the lip endpoint of the
+        // shared contact model for slide, secondary contact and its delay.
+        edge.prepare(contact,ext,0.,angle,velocity);
+    }
     void strike(int note,double velocity,double rate,bool secondary=false) {
         awake=int(rate*8);
         double forceGain=1;
@@ -204,6 +263,10 @@ struct Voice {
         position=std::clamp(position,0.,1.);
         if(!secondary&&note!=60)bias=position-p[3]*.01;
 
+        // Aim is exact. Keep the legacy random draws so switching back does
+        // not change the sequence of hardness, grip and pitch variations.
+        bool spatial=point.face!=foundry::Areas::classic;
+        if(spatial)position=point.y/127.;
         const double angle=vary(9,13,noise())*pi/180.;
         // Consume independent random draws even when a depth is zero.
         double hardness=.01*vary(2,12,noise());
@@ -228,7 +291,7 @@ struct Voice {
                     double draw=gesture[openingVar]?noise():0.;
                     opening.start(gesture,std::clamp(.01*p[8]+gripOffset,0.,1.),draw,note==57||note==59);
                 }
-                edge.prepare(gesture,ext,position,angle,velocity);
+                prepareContact(position,angle,velocity);
             }
         }
         double grip=std::clamp(p[8]*.01+gripOffset+hand,0.,1.);
@@ -245,7 +308,8 @@ struct Voice {
             for(auto& frame:impacts)for(double& f:frame)f=0;
             return;
         }
-        excite(note,position*.4*pi,angle);
+        if(spatial)exciteSurface(angle);
+        else excite(note,position*.4*pi,angle);
         bool measured=p[36]&&measurement[1]>0;
         for(int j=0;j<16;j++){
             coupling[j]*=1+energy*(nativeBarrio()&&j<5?0:j)*.065;
@@ -258,7 +322,7 @@ struct Voice {
         double onset=.001;
         const bool body=note==57||note==58;
         if(measured)onset=.001*(measurement[32]*velocity+measurement[33]*(1-velocity));
-        else if(nativeBarrio())onset=body?.012:.020;
+        else if(nativeBarrio())onset=spatial?.020-.008*bodyWeight():(body?.012:.020);
         rise=riseLength=int(rate*onset);
         const double soft=1.-hardness;
         // Flexible sticks broaden the contact. A sliding tip excites
@@ -269,16 +333,25 @@ struct Voice {
         // Shorter contact preserves upper modes in the original shell designs.
         const double tip=materials[materialOf(p)].contact*bells[profile].contact*(profile<classicCount?.75:1.);
         double duration=measured?.00005+.00075*soft*soft:tip*(.00007+.0011*soft*soft)*(1.2-.3*velocity);
+        // Approximate the stiffer fold as a shorter contact, preserving
+        // impulse and returning to the flat-wall duration at either seam.
+        if(point.face==foundry::Areas::bend){
+            double u=point.x/127.;
+            duration/=std::sqrt(1.+.35*4.*u*(1.-u));
+        }
         double samples=std::clamp(rate*std::sqrt(p[19]/60.)*std::sqrt(p[20]/20.)*duration*contact,2.,511.);
         const double scale=std::sqrt(p[19]/60.)*forceGain*velocity*std::pow(10.,hitDb/20.);
+        auto noiseLevel=[&](double mouth,double tap){
+            return spatial?mouth+(tap-mouth)*bodyWeight():(body?tap:mouth);
+        };
         if(edge.depth>0){
             // The very short high band is the residual of unresolved lip
             // resonances and a longer friction sound on a sliding contact.
             double friction=ext[frictionId]*.01;
             double level=.14+.20*edge.sharp+.15*edge.wear+edge.slide*(.22+.52*friction);
             double core=0;
-            if(auto fit=reference())core=body?fit->bodyNoise:fit->mouthNoise;
-            else if(nativeBarrio())core=body?.245:.22;
+            if(auto fit=reference())core=noiseLevel(fit->mouthNoise,fit->bodyNoise);
+            else if(nativeBarrio())core=noiseLevel(.22,.245);
             contactBand.start(rate,scale*pickup(12)*materials[materialOf(p)].brightness*
                 (core+(level-core)*edge.depth),hardness,position);
             contactBand.decay=std::exp(-1/(rate*(.007+.007*edge.depth*edge.slide)));
@@ -287,23 +360,13 @@ struct Voice {
             if(edge.depth>=1.)return;
         }else if(!measured){
             auto fit=reference();
-            const double strength=fit?(body?fit->bodyNoise:fit->mouthNoise):(body?.245:.22);
+            const double strength=fit?noiseLevel(fit->mouthNoise,fit->bodyNoise):noiseLevel(.22,.245);
             contactBand.start(rate,scale*strength*pickup(12)*materials[materialOf(p)].brightness,hardness,position);
         }
         for(int j=1;j<16;j++)
             coupling[j]*=1+shear*std::min(1.,j*.25)*(j%2?1:-1);
-        // Keep overlapping contact pulses tied to their individual strike locations.
-        // Integrate the half-sine across each sample. Fractional pulse
-        // lengths keep small flex, hardness and diameter changes audible.
-        double start=1.;
-        for(int i=0;i<samples;i++){
-            double end=i+1>=samples?-1.:std::cos(pi*(i+1)/samples);
-            double force=(1-edge.depth)*scale*.5*(start-end);
-            auto& frame=impacts[(cursor+i)&511];
-            double slide=shear*.5*(start+end);
-            start=end;
-            for(int j=0;j<16;j++)frame[j]+=force*coupling[j]*(1+slide*(j%2?1:-1));
-        }
+        pm::engines::strike::addPulse(impacts,cursor,coupling,samples,
+            (1-edge.depth)*scale,shear,[](unsigned j){return j%2?1:-1;});
     }
 
     unsigned heat() const {
@@ -359,13 +422,18 @@ struct Voice {
 struct Engine {
     float a[total]{};
     Voice voices[maxSlots];
+    foundry::Contact aim[16]{};
+    foundry::Auditions auditions;
     // Coalesce UI notifications only. Apply every event at its sample offset.
     unsigned gestureChanges[maxSlots]{};
     uint64_t changedCCs=0;
     void performanceCC(int channel,int cc,int value,double rate){
+        // Position belongs to the incoming channel. The note still selects
+        // the bell. This also works with channel 10 and a one-bell rack.
+        foundry::aimControl(aim[channel],cc,value);
         if(channel>=slots(a))return;
-        if(cc>=22&&cc<=26&&a[gestureId(channel,gestureCCs)]){
-            int field=gestureCCFields[cc-22],id=gestureId(channel,field);
+        if(int field=gestureCCField(cc);field>=0&&a[gestureId(channel,gestureCCs)]){
+            int id=gestureId(channel,field);
             for(int i=mapStart;i<cpuMeter;i++)if(learnTarget(int(a[i]))==id)return;
             a[id]=gestureCCValue(field,value);
             gestureChanges[channel]|=1u<<field;
@@ -418,6 +486,8 @@ struct Engine {
     Engine(){for(int i=0;i<total;i++)a[i]=spec(i).start;activate();}
     void activate(){
         stopPhrase();phase=0;step=-1;
+        std::fill_n(aim,16,foundry::Contact{});
+        auditions.drain([](auto){});
         meterFrames=0;peakHold=cpuAvg=0;
         std::fill(room.begin(),room.end(),0);pos=0;bridge=0;
         for(auto& d:delays)std::fill_n(d,2048,0);
@@ -430,6 +500,7 @@ struct Engine {
         }
     }
     float getParameterValue(int i)const{
+        if(i>=total&&i<total+maxSlots)return voices[i-total].point.pack();
         if(slotOf(i)<0||!meter(i))return a[i];
         auto& v=voices[slotOf(i)];
         if(fieldOf(i)==16&&v.opening.active)
@@ -458,8 +529,9 @@ struct Engine {
             v.profile=int(v.p[6]);v.prevRate=0;
         }else if(i>=cal)for(auto& v:voices)v.prevRate=0;
     }
-    void hit(int b,int art,double vel,double rate){
+    void hit(int b,int art,double vel,double rate,foundry::Contact point={}){
         if(b>=slots(a))return;
+        voices[b].point=art==4?foundry::Contact{}:point;
         voices[b].strike(56+art,vel,rate);
         if(art==4||!a[163])return;
         for(int j=0;j<slots(a);j++)if(j!=b){
@@ -534,6 +606,12 @@ struct Engine {
         };
         if(followHost&&!playing)stopPhrase();
         refresh(0);
+        if(frames)auditions.drain([&](foundry::SurfaceStrike event){
+            int b=event.action/5;
+            if(event.action<0||b>=slots(a)||!event.velocity)return;
+            voices[b].wait=voices[b].after=0;
+            hit(b,event.action%5,event.velocity/127.,rate,event.point);
+        });
         if(multi)for(int b=slots(a);b<maxSlots;b++){
             int channel=2*(b+(b>=4));
             std::fill_n(out[channel],frames,0.f);std::fill_n(out[channel+1],frames,0.f);
@@ -544,6 +622,7 @@ struct Engine {
                 auto& ev=events[e++];auto d=ev.data;
                 if(ev.size<2)continue;
                 int s=d[0]&240,k=d[1],offset=midiAction(a,k);
+                if(s==176&&ev.size>=3&&k==121)aim[d[0]&15]={};
                 if(s==176&&ev.size>=3&&k<120){
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+d[2]);
                     bool mapped=false;
@@ -570,7 +649,7 @@ struct Engine {
                     }
                     if(offset<0){if(a[legacyMap]!=1)continue;offset=0;}
                     int b=offset/5;voices[b].wait=voices[b].after=0;
-                    hit(b,offset%5,d[2]/127.,rate);
+                    hit(b,offset%5,d[2]/127.,rate,aim[d[0]&15]);
                 }else if(s==208||(ev.size>=3&&((s==176&&k==64)||s==160))){
                     for(int b=0;b<slots(a);b++)if(s!=160||(offset>=0&&offset<phraseBase&&offset/5==b)){
                         auto& v=voices[b];v.hand=(s==208?k:d[2])/127.;v.damp(v.lastNote,rate);
