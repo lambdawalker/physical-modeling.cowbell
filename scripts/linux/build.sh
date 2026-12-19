@@ -17,7 +17,7 @@ fi
 common=Source/vendor/pulso/common
 app=Source/standalone
 if [[ "$target" != vst3 ]]; then
-    "${PYTHON:-python3}" "$common/tools/generate_includes.py" . --out "$app"
+    uv run --python 3.12 --with pillow==13.0.0 --with fonttools==4.69.1 "$common/tools/generate_includes.py" . --out "$app"
 fi
 if [[ "$target" == tests ]]; then
     exec ./scripts/test.sh
@@ -37,6 +37,6 @@ fi
 if [[ "$target" == vst3 || "$target" == all ]]; then
     make -C Source -j"${JOBS:-2}" vst3
     make -C Source -j"${JOBS:-2}" MULTI=1 vst3
-    "${PYTHON:-python3}" scripts/check-vst3.py bin
+    uv run scripts/check-vst3.py bin
     echo "Built bin/Foundry.vst3 and bin/FoundryMulti.vst3"
 fi

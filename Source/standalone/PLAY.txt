@@ -255,11 +255,11 @@ Library has eight numbered slots. Select a slot, then Save to write or replace k
 
 A measured example is included as fit1.txt. Its source is the VSCO 2 Community Edition percussion library at https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion using Cowbell1_Hit_v4_rr1_Sum.wav and Cowbell1_Hit_v1_rr1_Sum.wav. Copy fit1.txt into .foundry and use Library, Slot 1, Import fit1.txt. Start from a default shell to hear the fit. Import enables measured modes on the selected bell. There is one shared set of eight modes per kit. Importing another fit updates all bells with Measured modes enabled. Each bell can still be tuned independently. Use factory modes to return to the selected profile.
 
-For your own bell, record one dry hard hit and optionally a softer hit from the same position. Leave the entire tail. Export integer PCM WAV. The optional offline analyzer requires Python 3 and NumPy. From the folder containing calibrate.py run
+For your own bell, record one dry hard hit and optionally a softer hit from the same position. Leave the entire tail. Export integer PCM WAV. The optional analyzer uses uv to install Python and NumPy on first run. From the folder containing calibrate.py run
 
-    python3 calibrate.py hard.wav --soft soft.wav --slot 2
+    uv run calibrate.py hard.wav --soft soft.wav --slot 2
 
-This writes or replaces ~/.foundry/fit2.txt. On Windows use py instead of python3 and look in %USERPROFILE%/.foundry. In Library choose slot 2 and import the fit. The analyzer estimates peak frequencies, relative strengths, decay to -60 dB, attack times and soft-to-hard spectral ratios. Room reflections and noise can bias the result. The engine synthesizes each hit without replaying the recording. The material and player models are approximations.
+This writes or replaces ~/.foundry/fit2.txt. On Windows look in %USERPROFILE%/.foundry. In Library choose slot 2 and import the fit. The analyzer estimates peak frequencies, relative strengths, decay to -60 dB, attack times and soft-to-hard spectral ratios. Room reflections and noise can bias the result. The engine synthesizes each hit without replaying the recording. The material and player models are approximations.
 
 Foundry 3.1 studio controls
 

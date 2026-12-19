@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12,<3.13"
+# dependencies = ["av>=14", "numpy>=1.26,<3", "scipy>=1.11,<2"]
+# ///
 """Compare dry Foundry renders with selected hits from local demo audio."""
 # SPDX-License-Identifier: MIT
 import argparse
