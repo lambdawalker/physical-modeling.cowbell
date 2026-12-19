@@ -100,6 +100,13 @@ and briefly displays the bell and articulation over the instrument.
 In a DAW, keyboard shortcuts depend on the host passing letters to the editor.
 
 Use the cube icon in the viewport for a lightweight two-pad view. Right-click either pad for a muted stroke.
+
+## One bell, three playable areas
+
+A strike adds energy to the same ringing shell wherever it lands. The area
+chooses a part of that shell. X and Y place the tip. Velocity sets the force.
+Grip can damp the vibration after contact.
+
 Choose Front, Bend or Side beside the keyboard. Drag the three knobs
 or click a value and press Enter after typing a number. X and Y run from
 0 to 127. Velocity runs from 1 to 127. The teal ring previews your aim.
@@ -114,10 +121,16 @@ each bell's targets and velocity separate from MIDI input and kit settings.
 Show kit restores the rack. The back, loop, stand and inside are outside
 the working area.
 
-Send CC102 for X (0 left, 127 right in the face view), CC103 for Y (0 mouth,
+Try Bell 1 with variation off. Keep X at 64 and velocity at 105. On each
+area compare Y 8 with Y 95. Listen for the stick catching the rolled lip
+on the low hit. Next keep Y at 95 and move across the bend from X 127
+to X 0. The direction of the strike turns with the shell.
+
+Send CC102 for X (0 left, 127 right in the area view), CC103 for Y (0 mouth,
 127 crown) and CC104 for Front (0-42), Bend (43-84) or Side (85-127).
 Any of the three enables XY. Each channel starts at Front X 64, Y 64.
-Live takes write 0, 64 and 127 for Front, Bend and Side respectively.
+For older two-area automation, send 0 for Front and 127 for Side.
+Values 43-84 now select Bend. Side covers only the flat wall.
 The MIDI note selects the bell as usual. Use the same channel for the note
 and its position controls. The controls stay set for subsequent notes.
 Changes affect future strikes. Rebounds keep the original point. CC20 returns
@@ -128,8 +141,17 @@ In XY the point replaces Classic position and its variation. Use note velocity
 for strength, CC1 for grip and CC21 for angle as usual. Mouth and body notes
 share the position response at the same coordinates. Muted notes still damp
 the shell. The built-in phrases and step patterns use classic placement.
-Live MIDI takes write area, X and Y before each positional note. They use
+
+On channel 10, send CC104 = 64, CC102 = 64 and CC103 = 8. Play note 60
+at velocity 105. With the factory map you hit the bend near the mouth
+of Bell 1. Move CC1 on channel 1 to damp it. The note channel
+remembers the point. The bell number sets the channel for grip, angle
+and slide. Use separate note channels to aim simultaneous hits independently.
+
+More > System > Record MIDI take writes area, X and Y before each positional
+note. CC104 values are 0 for Front, 64 for Bend and 127 for Side. Takes use
 channels 2-14 for bells 1-13 and keep classic hits on channel 1.
+
 Drag to rotate and scroll to zoom. Escape exits.
 Connect MIDI devices before starting. Linux also exposes an ALSA
 sequencer input when available. Audio uses the system default output.
@@ -165,7 +187,7 @@ Contact adjusts hand position, stick flex, rebound, friction, double sensitivity
 and glancing contact. Rebound is a separate later strike. These are
 experimental models. The gesture coefficients are estimates.
 
-Default MIDI controls use channel 1 for Bell 1 through channel 13 for Bell 13.
+The following controls use channel 1 for Bell 1 through channel 13 for Bell 13.
 CC22 sets opening duration (1–1000 ms), CC23 delay (0–500 ms), CC24 final grip
 (0–100%). CC25 selects linear (0–42), exponential (43–85) or S-curve (86–127).
 CC105 sets tangential velocity (0–100%). CC26 selects a classic gesture.
